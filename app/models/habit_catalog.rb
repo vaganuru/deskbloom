@@ -4,7 +4,7 @@ module HabitCatalog
     "water" => {
       title: "Drink water",
       emoji: "💧",
-      description: "Stay hydrated through your work day.",
+      description: "A gentle pause for a refreshing sip.",
       instruction: "Fill a glass of water and drink it slowly, sip by sip.",
       durations: [ 1, 2, 3 ],
       default_duration: 1
@@ -12,7 +12,7 @@ module HabitCatalog
     "stretch" => {
       title: "Stretch",
       emoji: "🤸",
-      description: "Loosen your neck, shoulders and back.",
+      description: "Loosen your shoulders and back for a moment.",
       instruction: "Stand up, roll your shoulders, reach up high, then gently touch your toes.",
       durations: [ 1, 2, 5 ],
       default_duration: 2
@@ -20,7 +20,7 @@ module HabitCatalog
     "walk" => {
       title: "Short walk",
       emoji: "🚶",
-      description: "Move your legs and reset your mind.",
+      description: "Step away from the desk and move your legs.",
       instruction: "Step away from your desk and walk around, inside or outside.",
       durations: [ 5, 10, 15 ],
       default_duration: 5
@@ -28,7 +28,7 @@ module HabitCatalog
     "rest_eyes" => {
       title: "Rest your eyes",
       emoji: "👀",
-      description: "Give your eyes a break from the screen.",
+      description: "Look into the distance and let your eyes soften.",
       instruction: "Look at something about 6 metres away, blink slowly, and relax your eyes.",
       durations: [ 1, 2, 3 ],
       default_duration: 1
