@@ -17,6 +17,14 @@ import { describeReminders, reminderSchedule } from '../lib/reminders.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 const ANIMATION_MS = 2400
+const SNOOZE_KEY = 'mindful-minion-snooze-until'
+
+// A snooze survives a page reload, as long as it is still ahead.
+function savedSnooze() {
+  const saved = localStorage.getItem(SNOOZE_KEY)
+  const until = saved ? new Date(saved) : null
+  return until && until > now() ? until : null
+}
 const clock = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
@@ -29,7 +37,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   const [skipCheckIn, setSkipCheckIn] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
   const [error, setError] = useState(null)
-  const [snoozeUntil, setSnoozeUntil] = useState(null)
+  const [snoozeUntil, setSnoozeUntilState] = useState(savedSnooze)
   const [meetings, setMeetings] = useState([])
   const [calendarConnected, setCalendarConnected] = useState(() => Boolean(savedToken()))
   const animTimer = useRef(null)
@@ -41,6 +49,12 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   const remindText = `Time for ${habit.title.toLowerCase()} (${habit.duration_minutes} min). ${habit.instruction}`
   const sounds = profile.sounds_enabled
   const dayOpen = today.workday && !today.complete && !today.skipped
+
+  function setSnoozeUntil(until) {
+    if (until) localStorage.setItem(SNOOZE_KEY, until.toISOString())
+    else localStorage.removeItem(SNOOZE_KEY)
+    setSnoozeUntilState(until)
+  }
 
   function animate(name) {
     setAnimation(name)
@@ -94,7 +108,10 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   // Every 45/60/90 minutes during working hours, until today's minion is fully grown (DISCO-22).
   // After an "I did it", the next reminder comes when the next break opens, not before.
   const nextBreakAt = today.next_break_at ? new Date(today.next_break_at) : null
-  const schedule = dayOpen ? reminderSchedule(profile, now(), meetings, nextBreakAt) : []
+  // While snoozed, the regular reminders wait too: the snooze brings the next one.
+  const schedule = dayOpen
+    ? reminderSchedule(profile, now(), meetings, nextBreakAt).filter((t) => !snoozeUntil || t > snoozeUntil)
+    : []
   const scheduleKey = schedule.map((d) => d.getTime()).join(',')
   useEffect(() => {
     const cancels = schedule.map((when) =>
@@ -115,6 +132,10 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   // Snooze: the reminder comes back after snooze_minutes (DISCO-30).
   useEffect(() => {
     if (!snoozeUntil) return undefined
+    if (!dayOpen) {
+      setSnoozeUntil(null)
+      return undefined
+    }
     return scheduleAt(
       snoozeUntil,
       () => {
@@ -124,7 +145,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       now().getTime(),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snoozeUntil])
+  }, [snoozeUntil, dayOpen])
 
   async function run(action) {
     setBusy(true)
@@ -155,6 +176,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     if (!result) return
     setNudge(null)
     setSkipCheckIn(null)
+    setSnoozeUntil(null)
     if (result.reached_max) {
       if (sounds) playCelebration()
       setCelebrate(true)
@@ -178,9 +200,11 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     onChange(result)
   }
 
+  // In test mode, a quick test wait (1, 2 or 5 min) also shortens the snooze.
+  const snoozeMinutes = profile.test_wait_minutes || profile.snooze_minutes
   function handleSnooze() {
     setNudge(null)
-    setSnoozeUntil(new Date(now().getTime() + profile.snooze_minutes * 60_000))
+    setSnoozeUntil(new Date(now().getTime() + snoozeMinutes * 60_000))
   }
 
   async function handleRemindTomorrow() {
@@ -235,13 +259,16 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
           <strong>{companion} holds up a note:</strong> {remindText}
         </div>
       )}
-      {snoozeUntil && <p className="muted" role="status">Snoozed. I'll remind you again at {clock(snoozeUntil)}.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
       {dayOpen && (
         <p className="muted reminders" role="note">
           🔔 Reminders {describeReminders(profile)}
-          {schedule.length > 0 ? ` · next at ${clock(schedule[0])}` : ' · no more reminders today'}
+          {snoozeUntil
+            ? ` · snoozed until ${clock(snoozeUntil)}`
+            : schedule.length > 0
+              ? ` · next at ${clock(schedule[0])}`
+              : ' · no more reminders today'}
         </p>
       )}
       {afterMeetings && !calendarConnected && (
@@ -276,6 +303,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
         busy={busy}
         onDone={handleDone}
         onSnooze={handleSnooze}
+        snoozedUntil={snoozeUntil}
+        onCancelSnooze={() => setSnoozeUntil(null)}
         onSkip={handleSkip}
       />
 

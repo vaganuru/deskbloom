@@ -29,7 +29,7 @@ function Instructions({ habit }) {
 // One clear task at a time (DISCO-37) with the three one-click answers (DISCO-28).
 // One break per reminder: each "I did it" grows today's minion until it is fully grown.
 // After a break, "I did it" stays visible but locked until the next break opens.
-export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy }) {
+export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy, snoozedUntil = null, onCancelSnooze }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
   const [, setTick] = useState(0)
@@ -125,9 +125,18 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
             </p>
           )}
 
+          {!locked && snoozedUntil && (
+            <p className="task__wait" role="status">
+              😴 Snoozed. I'll remind you again at {clockTime(snoozedUntil)}. Ready sooner? Just click "I did it".{' '}
+              <button className="btn btn--ghost btn--small" onClick={onCancelSnooze}>Cancel snooze</button>
+            </p>
+          )}
+
           <div className="task__actions">
             <button className="btn btn--primary btn--big" onClick={done} disabled={busy || locked}>✅ I did it</button>
-            <button className="btn" onClick={onSnooze} disabled={busy || locked}>⏰ Snooze</button>
+            <button className="btn" onClick={onSnooze} disabled={busy || locked || Boolean(snoozedUntil)}>
+              {snoozedUntil ? `⏰ Snoozed until ${clockTime(snoozedUntil)}` : '⏰ Snooze'}
+            </button>
             <button className="btn" onClick={onSkip} disabled={busy}>🙅 Not today</button>
           </div>
         </>

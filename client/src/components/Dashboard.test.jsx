@@ -44,6 +44,7 @@ const withProfile = (over) => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.removeItem('mindful-minion-snooze-until')
   scheduleAt.mockImplementation(() => vi.fn())
   savedToken.mockReturnValue(null)
   calendarConfigured.mockReturnValue(true)
@@ -184,12 +185,54 @@ describe('Dashboard', () => {
   it('snoozes and brings the reminder back later', () => {
     setup()
     fireEvent.click(screen.getByText('⏰ Snooze'))
-    expect(screen.getByRole('status')).toHaveTextContent(/Snoozed/)
+    expect(screen.getByRole('status')).toHaveTextContent(/Snoozed\. I'll remind you again at/)
+    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
+    expect(screen.getByText('✅ I did it')).toBeEnabled()
     const [when, fire] = scheduleAt.mock.calls.at(-1)
     expect(when.getTime() - Date.now()).toBeGreaterThan(14 * 60_000)
     act(() => fire())
     expect(screen.getByText(/Pip holds up a note/)).toBeInTheDocument()
     expect(showNotification).toHaveBeenCalled()
+    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
+  })
+
+  it('keeps a snooze after a page reload, and can cancel it', () => {
+    const { unmount } = setup()
+    fireEvent.click(screen.getByText('⏰ Snooze'))
+    unmount()
+    setup()
+    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
+    fireEvent.click(screen.getByText('Cancel snooze'))
+    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.queryByText(/Snoozed\./)).not.toBeInTheDocument()
+  })
+
+  it('forgets an old snooze that has already passed', () => {
+    localStorage.setItem('mindful-minion-snooze-until', new Date(Date.now() - 60_000).toISOString())
+    setup()
+    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+  })
+
+  it('clears the snooze on "I did it"', async () => {
+    api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
+    setup()
+    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('✅ I did it'))
+    await waitFor(() => expect(screen.getByText('⏰ Snooze')).toBeEnabled())
+  })
+
+  it('drops the snooze when the day is no longer open', () => {
+    localStorage.setItem('mindful-minion-snooze-until', new Date(Date.now() + 60_000).toISOString())
+    setup(dashboard({ today: { workday: true, done_count: 0, goal: 7, complete: false, skipped: true, checked_in: true } }))
+    expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
+  })
+
+  it('uses the quick test wait for the snooze in test mode', () => {
+    setup(withProfile({ test_wait_minutes: 1 }))
+    fireEvent.click(screen.getByText('⏰ Snooze'))
+    const [when] = scheduleAt.mock.calls.at(-1)
+    expect(Math.round((when.getTime() - Date.now()) / 1000)).toBe(60)
   })
 
   it('fires the "remind me" notification and clears it', async () => {
@@ -256,6 +299,15 @@ describe('Dashboard', () => {
       act(() => scheduleAt.mock.calls[0][1]())
       expect(playChime).not.toHaveBeenCalled()
       expect(showNotification).toHaveBeenCalledWith("It's time to drink water!", expect.any(String), { silent: true })
+    })
+
+    it('holds the regular reminders while snoozed', () => {
+      vi.setSystemTime(new Date(2026, 11, 9, 9, 50))
+      setup()
+      fireEvent.click(screen.getByText('⏰ Snooze')) // 15 minutes: until 10:05
+      expect(screen.getByRole('note')).toHaveTextContent('snoozed until 10:05')
+      const hours = scheduleAt.mock.calls.slice(-7).map(([d]) => d.getHours() * 100 + d.getMinutes())
+      expect(hours).toEqual([1100, 1200, 1300, 1400, 1500, 1600, 1005])
     })
 
     it('says when no reminders are left today', () => {

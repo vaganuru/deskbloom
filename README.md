@@ -17,7 +17,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, in the browser only: meetings and the Google token never reach the server). |
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown minion. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
-| ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again later) · **Not today** (Pip gives you a hug and rests until your next workday). |
+| ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (the card shows "Snoozed until …", other reminders wait, and the reminder comes back after your snooze time; it survives a page reload and can be cancelled) · **Not today** (Pip gives you a hug and rests until your next workday). |
 | ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The server enforces the same rule. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
@@ -128,7 +128,7 @@ Open the app in development and scroll to **🧪 Test mode** at the bottom of th
 3. **Add 30 days of sample history** to see full weekly and monthly reports.
 4. **Reset today** clears today's breaks so Pip is a seed again.
 5. **Real time** goes back to the real clock.
-6. **Wait between breaks: 1 min / 2 min / 5 min** makes the next break open quickly after **I did it**, so you can see the locked button, the countdown and the "It's time to …" alert without waiting 45 minutes. The number of breaks in a day stays the same. **Real** goes back to your reminder interval.
+6. **Wait between breaks: 1 min / 2 min / 5 min** makes the next break open quickly after **I did it** (and shortens **Snooze** to the same time), so you can see the locked button, the countdown and the "It's time to …" alert without waiting 45 minutes. The number of breaks in a day stays the same. **Real** goes back to your reminder interval.
 
 ## Share it online (Cloudflare Tunnel)
 
@@ -155,13 +155,13 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 113 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 137 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # frontend: 143 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 113 | 99.5% | 98% |
-| React (Vitest + V8) | 137 | 99.8% | 98% |
+| React (Vitest + V8) | 143 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 
