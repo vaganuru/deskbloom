@@ -16,7 +16,9 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 🎉 **Celebration** | Reaching the last stage plays a celebration ringtone with confetti, then you can **plant a new seed** and count how many minions you've grown. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again after your snooze time) · **Not today** (Pip gives you a hug). |
 | 🔔 **Remind me tomorrow** | After "Not today", Pip offers a **browser notification** for tomorrow at your reminder time. |
-| ⏰ **Daily reminder** | On your workdays, Pip nudges you at your chosen time (browser notification and an on-page note). |
+| ⏰ **Flexible reminders** | Choose how Pip nudges you: **once a day**, **3 times a day**, **every 90 minutes** (30 to 120 can be set), or **after your meetings** using **Google Calendar**. Reminders only come on workdays, during working hours, and stop once you have checked in. |
+| 📅 **Google Calendar** | Read-only, in the browser only: Pip reads today's meeting end times and nudges you a few minutes after each meeting. Meetings and the Google token never reach the server. |
+| 🗓️ **Made for workdays** | You set your working days and hours first. Check-ins are only open on workdays, with **one answer per day** (one habit, once a day), so growth shows real days of practice. |
 | 📝 **Reflection note** | Optional: write down why you skipped, so you can see what gets in your way. |
 | ⏱️ **Task timer + music** | One clear instruction, a countdown timer for your chosen duration, and optional calm music. |
 | 🎵 **Generated sounds** | All music (task loop, "I did it" chime, level-up and celebration ringtone) is made live with the **Web Audio API**: no audio files and no licence questions. |
@@ -102,19 +104,28 @@ cd client && npm run build && cd ..   # builds into public/
 bin/rails server                      # open http://localhost:3000
 ```
 
+**Google Calendar (optional, for "after my meetings" reminders):**
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. Set up the **OAuth consent screen** (External, add yourself as a test user).
+3. Create an **OAuth client ID** of type *Web application*, with authorised JavaScript origins `http://localhost:5173` and `http://localhost:3000`.
+4. Copy `client/.env.example` to `client/.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then rebuild (`npm run build`) or restart `npm run dev`.
+
+Without a client ID, the app still works and "after my meetings" falls back to the daily reminder time.
+
 **Demo data:** `bin/rails db:seed` creates a minion that is one click away from fully grown, so you can see the celebration right away.
 
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 70 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 73 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 85 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 108 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 70 | 99.6% | 92% |
-| React (Vitest + V8) | 73 | 99.7% | 97% |
+| Rails (RSpec + SimpleCov) | 85 | 99.6% | 94% |
+| React (Vitest + V8) | 108 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

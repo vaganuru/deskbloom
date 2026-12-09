@@ -11,6 +11,12 @@ vi.mock('../lib/api.js', () => ({
 vi.mock('../lib/audio.js', () => ({
   playDone: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
+vi.mock('../lib/googleCalendar.js', () => ({
+  calendarConfigured: vi.fn(() => true),
+  connectCalendar: vi.fn(),
+  fetchTodaysMeetings: vi.fn(),
+  savedToken: vi.fn(() => null),
+}))
 vi.mock('../lib/notifications.js', () => ({
   askNotificationPermission: vi.fn().mockResolvedValue('granted'),
   notificationPermission: vi.fn(() => 'granted'),
@@ -21,6 +27,7 @@ vi.mock('../lib/notifications.js', () => ({
 import { api } from '../lib/api.js'
 import { playCelebration, playDone, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
+import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 function setup(data = dashboard()) {
   const onChange = vi.fn()
@@ -209,5 +216,77 @@ describe('Dashboard', () => {
     expect(onReset).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Cancel'))
     expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+  })
+
+  describe('reminder options', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 9, 8, 0)) // Wednesday 08:00
+    })
+    afterEach(() => vi.useRealTimers())
+
+    const withMode = (over) => {
+      const d = dashboard()
+      Object.assign(d.profile, over)
+      return d
+    }
+
+    it('schedules every 90 minutes and shows the next one', () => {
+      setup(withMode({ reminder_mode: 'interval' }))
+      expect(screen.getByRole('note')).toHaveTextContent('every 90 minutes · next at 10:30')
+      expect(scheduleAt).toHaveBeenCalledTimes(5)
+    })
+
+    it('schedules 3 times a day', () => {
+      setup(withMode({ reminder_mode: 'times' }))
+      expect(scheduleAt.mock.calls.map(([d]) => d.getHours())).toEqual([10, 13, 16])
+    })
+
+    it('stops reminding once checked in', () => {
+      setup(dashboard({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } }))
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    })
+
+    it('says when no reminders are left today', () => {
+      vi.setSystemTime(new Date(2026, 11, 9, 16, 50))
+      setup()
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+    })
+
+    it('connects Google Calendar and reminds after meetings', async () => {
+      savedToken.mockReturnValue(null)
+      connectCalendar.mockResolvedValue('tok')
+      fetchTodaysMeetings.mockResolvedValue([{ title: 'Stand-up', end: new Date(2026, 11, 9, 9, 30) }])
+      setup(withMode({ reminder_mode: 'after_meetings' }))
+
+      savedToken.mockReturnValue('tok')
+      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      expect(await screen.findByText(/Google Calendar connected · 1 meeting today/)).toBeInTheDocument()
+      await waitFor(() => expect(scheduleAt.mock.calls.some(([d]) => d.getHours() === 9 && d.getMinutes() === 35)).toBe(true))
+    })
+
+    it('shows calendar errors', async () => {
+      savedToken.mockReturnValue('tok')
+      fetchTodaysMeetings.mockRejectedValue(new Error('Google Calendar session expired. Please connect again.'))
+      setup(withMode({ reminder_mode: 'after_meetings' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
+      expect(screen.getByText('📅 Connect Google Calendar')).toBeInTheDocument()
+    })
+
+    it('shows a refused connection', async () => {
+      savedToken.mockReturnValue(null)
+      connectCalendar.mockRejectedValue(new Error('access_denied'))
+      setup(withMode({ reminder_mode: 'after_meetings' }))
+      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
+    })
+
+    it('explains when Google Calendar is not set up', () => {
+      savedToken.mockReturnValue(null)
+      calendarConfigured.mockReturnValue(false)
+      setup(withMode({ reminder_mode: 'after_meetings' }))
+      expect(screen.getByText(/isn't set up for this app yet/)).toBeInTheDocument()
+      calendarConfigured.mockReturnValue(true)
+    })
   })
 })

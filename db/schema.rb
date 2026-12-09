@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
   create_table "check_ins", force: :cascade do |t|
     t.integer "habit_id", null: false
     t.date "on_date", null: false
@@ -49,6 +49,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
     t.boolean "music_enabled", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reminder_mode", default: "daily", null: false
+    t.integer "reminder_interval_minutes", default: 90, null: false
+    t.string "reminder_times", default: "10:00,13:00,16:00", null: false
+    t.integer "meeting_buffer_minutes", default: 5, null: false
     t.index ["device_token"], name: "index_profiles_on_device_token", unique: true
   end
 

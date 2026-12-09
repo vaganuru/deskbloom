@@ -93,4 +93,28 @@ RSpec.describe "Profiles API" do
       expect(response).to have_http_status(:no_content)
     end
   end
+
+  describe "reminder settings" do
+    let(:profile) { create(:profile, :with_habit) }
+
+    it "saves 3 daily times or a 90-minute interval or after-meetings" do
+      patch "/api/v1/profile", params: { profile: { reminder_mode: "times", reminder_times: %w[09:30 12:30 15:30] } },
+                               headers: auth_headers(profile), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json["profile"]).to include("reminder_mode" => "times", "reminder_times" => %w[09:30 12:30 15:30])
+
+      patch "/api/v1/profile", params: { profile: { reminder_mode: "interval", reminder_interval_minutes: 90 } },
+                               headers: auth_headers(profile), as: :json
+      expect(json["profile"]).to include("reminder_mode" => "interval", "reminder_interval_minutes" => 90)
+
+      patch "/api/v1/profile", params: { profile: { reminder_mode: "after_meetings", meeting_buffer_minutes: 10 } },
+                               headers: auth_headers(profile), as: :json
+      expect(json["profile"]).to include("reminder_mode" => "after_meetings", "meeting_buffer_minutes" => 10)
+    end
+
+    it "rejects an unknown mode" do
+      patch "/api/v1/profile", params: { profile: { reminder_mode: "hourly" } }, headers: auth_headers(profile), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
 end

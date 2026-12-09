@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationPermission } from '../lib/notifications.js'
 import { reminderInWorkHours } from '../lib/time.js'
+import { REMINDER_MODES } from '../lib/reminders.js'
+
+const INTERVALS = [30, 45, 60, 90, 120]
 
 export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose }) {
   const { profile, habit, today } = dashboard
@@ -13,8 +16,11 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
   const [confirmReset, setConfirmReset] = useState(false)
 
   const selected = catalog.habits.find((h) => h.kind === kind)
-  const timeInvalid = form.work_end <= form.work_start || form.workdays.length === 0 || !reminderInWorkHours(form)
+  const timesInHours = form.reminder_times.every((t) => t >= form.work_start && t < form.work_end)
+  const timeInvalid =
+    form.work_end <= form.work_start || form.workdays.length === 0 || !reminderInWorkHours(form) || !timesInHours
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const setTime = (i, value) => setForm({ ...form, reminder_times: form.reminder_times.map((t, j) => (j === i ? value : t)) })
   const toggleDay = (d) =>
     setForm({ ...form, workdays: form.workdays.includes(d) ? form.workdays.filter((x) => x !== d) : [...form.workdays, d].sort() })
 
@@ -24,7 +30,11 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
     if (kind !== habit.kind) habitChanges.kind = kind
     if (Number(duration) !== habit.duration_minutes) habitChanges.duration_minutes = Number(duration)
     if (Object.keys(habitChanges).length) await onSaveHabit(habitChanges)
-    await onSaveProfile({ ...form, snooze_minutes: Number(form.snooze_minutes) })
+    await onSaveProfile({
+      ...form,
+      snooze_minutes: Number(form.snooze_minutes),
+      meeting_buffer_minutes: Number(form.meeting_buffer_minutes),
+    })
     onClose()
   }
 
@@ -76,8 +86,56 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
 
       <fieldset>
         <legend>Reminders &amp; sound</legend>
+        <div className="row" role="radiogroup" aria-label="How should Pip remind you?">
+          {REMINDER_MODES.map((m) => (
+            <button
+              type="button"
+              key={m.value}
+              role="radio"
+              aria-checked={form.reminder_mode === m.value}
+              className={`chip ${form.reminder_mode === m.value ? 'chip--on' : ''}`}
+              onClick={() => setForm({ ...form, reminder_mode: m.value })}
+            >
+              {m.value === 'interval' ? `Every ${form.reminder_interval_minutes} minutes` : m.label}
+            </button>
+          ))}
+        </div>
+
+        {(form.reminder_mode === 'daily' || form.reminder_mode === 'after_meetings') && (
+          <label className="field">
+            <span>{form.reminder_mode === 'daily' ? 'Daily reminder' : 'Reminder if there are no meetings'}</span>
+            <input type="time" value={form.reminder_time} onChange={set('reminder_time')} />
+          </label>
+        )}
+        {form.reminder_mode === 'times' && (
+          <div className="row">
+            {form.reminder_times.map((t, i) => (
+              <label className="field" key={i}>
+                <span>Reminder {i + 1}</span>
+                <input type="time" value={t} onChange={(e) => setTime(i, e.target.value)} />
+              </label>
+            ))}
+          </div>
+        )}
+        {form.reminder_mode === 'interval' && (
+          <label className="field">
+            <span>Remind me every</span>
+            <select value={form.reminder_interval_minutes} onChange={(e) => setForm({ ...form, reminder_interval_minutes: Number(e.target.value) })}>
+              {INTERVALS.map((n) => <option key={n} value={n}>{n} minutes</option>)}
+            </select>
+          </label>
+        )}
+        {form.reminder_mode === 'after_meetings' && (
+          <>
+            <label className="field">
+              <span>Minutes after a meeting ends</span>
+              <input type="number" min="0" max="60" value={form.meeting_buffer_minutes} onChange={set('meeting_buffer_minutes')} />
+            </label>
+            <p className="muted">After saving, connect Google Calendar on the main screen. Your meetings stay in your browser.</p>
+          </>
+        )}
+
         <div className="row">
-          <label className="field"><span>Daily reminder</span><input type="time" value={form.reminder_time} onChange={set('reminder_time')} /></label>
           <label className="field"><span>Snooze (minutes)</span><input type="number" min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={form.music_enabled} onChange={set('music_enabled')} /> Music while doing the task</label>
@@ -92,7 +150,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </p>
       </fieldset>
 
-      {timeInvalid && <p className="hint">Pick at least one workday, an end time after your start time, and a reminder during your working hours.</p>}
+      {timeInvalid && <p className="hint">Pick at least one workday, an end time after your start time, and reminders during your working hours.</p>}
       <div className="row">
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
         <button type="submit" className="btn btn--primary" disabled={timeInvalid}>Save</button>

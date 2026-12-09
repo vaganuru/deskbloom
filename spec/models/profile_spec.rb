@@ -62,3 +62,36 @@ RSpec.describe Profile do
     expect(profile.active_habit).to eq(active)
   end
 end
+
+RSpec.describe Profile, "reminder modes" do
+  subject(:profile) { build(:profile) }
+
+  it "defaults to once a day, with 3-times and 90-minute options ready" do
+    expect(profile).to have_attributes(reminder_mode: "daily", reminder_interval_minutes: 90,
+                                       reminder_time_list: %w[10:00 13:00 16:00], meeting_buffer_minutes: 5)
+    expect(profile).to be_valid
+  end
+
+  it { is_expected.to validate_inclusion_of(:reminder_mode).in_array(Profile::REMINDER_MODES) }
+  it { is_expected.to validate_numericality_of(:reminder_interval_minutes).only_integer.is_in(30..240) }
+  it { is_expected.to validate_numericality_of(:meeting_buffer_minutes).only_integer.is_in(0..60) }
+
+  it "allows 1 to 3 reminder times, inside working hours" do
+    profile.reminder_times = ""
+    expect(profile).not_to be_valid
+    profile.reminder_times = "10:00,11:00,12:00,13:00"
+    expect(profile).not_to be_valid
+    profile.reminder_times = "10:00,lunch"
+    expect(profile).not_to be_valid
+    expect(profile.errors[:reminder_times]).to include("must look like 09:00")
+    profile.reminder_times = "10:00,18:00"
+    expect(profile).not_to be_valid
+    expect(profile.errors[:reminder_times]).to include("should be during your working hours")
+    profile.reminder_times = "09:30,15:00"
+    expect(profile).to be_valid
+  end
+
+  it "includes reminder settings in its JSON" do
+    expect(profile.as_json).to include(reminder_mode: "daily", reminder_times: %w[10:00 13:00 16:00], reminder_interval_minutes: 90)
+  end
+end

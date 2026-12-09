@@ -1,5 +1,8 @@
 class Profile < ApplicationRecord
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
+  # How Pip reminds you: once a day, at up to 3 times, every N minutes, or after meetings (Google Calendar).
+  REMINDER_MODES = %w[daily times interval after_meetings].freeze
+  MAX_REMINDER_TIMES = 3
 
   has_many :habits, dependent: :destroy
   has_many :check_ins, through: :habits
@@ -13,6 +16,10 @@ class Profile < ApplicationRecord
   validate :work_end_after_start
   validate :workdays_are_valid
   validate :reminder_within_work_hours
+  validates :reminder_mode, inclusion: { in: REMINDER_MODES }
+  validates :reminder_interval_minutes, numericality: { only_integer: true, in: 30..240 }
+  validates :meeting_buffer_minutes, numericality: { only_integer: true, in: 0..60 }
+  validate :reminder_times_are_valid
 
   def active_habit
     habits.find_by(active: true)
@@ -20,6 +27,10 @@ class Profile < ApplicationRecord
 
   def workday_numbers
     workdays.to_s.split(",").map(&:to_i)
+  end
+
+  def reminder_time_list
+    reminder_times.to_s.split(",").map(&:strip)
   end
 
   def workday?(date)
@@ -39,6 +50,10 @@ class Profile < ApplicationRecord
       work_end: work_end,
       workdays: workday_numbers,
       reminder_time: reminder_time,
+      reminder_mode: reminder_mode,
+      reminder_times: reminder_time_list,
+      reminder_interval_minutes: reminder_interval_minutes,
+      meeting_buffer_minutes: meeting_buffer_minutes,
       snooze_minutes: snooze_minutes,
       music_enabled: music_enabled
     }
@@ -51,6 +66,17 @@ class Profile < ApplicationRecord
     return if reminder_time >= work_start && reminder_time < work_end
 
     errors.add(:reminder_time, "should be during your working hours")
+  end
+
+  def reminder_times_are_valid
+    times = reminder_time_list
+    if times.empty? || times.size > MAX_REMINDER_TIMES
+      errors.add(:reminder_times, "pick 1 to #{MAX_REMINDER_TIMES} times")
+    elsif times.any? { |t| t !~ TIME_FORMAT }
+      errors.add(:reminder_times, "must look like 09:00")
+    elsif work_start =~ TIME_FORMAT && work_end =~ TIME_FORMAT && times.any? { |t| t < work_start || t >= work_end }
+      errors.add(:reminder_times, "should be during your working hours")
+    end
   end
 
   def work_end_after_start

@@ -9,7 +9,9 @@ import Settings from './Settings.jsx'
 import { api } from '../lib/api.js'
 import { playCelebration, playDone, playLevelUp } from '../lib/audio.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
-import { atTime, dayLabel, nextWorkdayAt } from '../lib/time.js'
+import { dayLabel, nextWorkdayAt } from '../lib/time.js'
+import { describeReminders, reminderSchedule } from '../lib/reminders.js'
+import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 const ANIMATION_MS = 2400
 
@@ -24,6 +26,9 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   const [error, setError] = useState(null)
   const [snoozeUntil, setSnoozeUntil] = useState(null)
   const animTimer = useRef(null)
+  const [meetings, setMeetings] = useState([])
+  const [calendarConnected, setCalendarConnected] = useState(() => Boolean(savedToken()))
+  const afterMeetings = profile.reminder_mode === 'after_meetings'
 
   const companion = profile.companion_name
   const greeting = profile.name ? `Hi ${profile.name}!` : 'Hi there!'
@@ -53,14 +58,43 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habit.remind_at])
 
-  // Daily reminder at the chosen time, on workdays, if not answered yet (DISCO-22).
+  // After-meetings mode: read today's meetings from Google Calendar (in the browser only).
   useEffect(() => {
-    if (!today.workday || today.checked_in) return undefined
-    const when = atTime(profile.reminder_time)
-    if (when <= new Date()) return undefined
-    return scheduleAt(when, () => remind('daily'))
+    if (!afterMeetings || !calendarConnected) {
+      setMeetings([])
+      return undefined
+    }
+    let cancelled = false
+    fetchTodaysMeetings(savedToken())
+      .then((list) => !cancelled && setMeetings(list))
+      .catch((e) => {
+        if (cancelled) return
+        setCalendarConnected(false)
+        setError(e.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [afterMeetings, calendarConnected])
+
+  // Today's reminders (once a day, 3 times, every N minutes, or after meetings), on workdays,
+  // inside working hours, and only until the user has checked in (DISCO-22).
+  const schedule = today.workday && !today.checked_in ? reminderSchedule(profile, new Date(), meetings) : []
+  const scheduleKey = schedule.map((d) => d.getTime()).join(',')
+  useEffect(() => {
+    const cancels = schedule.map((when) => scheduleAt(when, () => remind('scheduled')))
+    return () => cancels.forEach((cancel) => cancel())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.reminder_time, today.workday, today.checked_in])
+  }, [scheduleKey])
+
+  async function handleConnectCalendar() {
+    try {
+      await connectCalendar()
+      setCalendarConnected(true)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
 
   // Snooze: the reminder comes back after snooze_minutes (DISCO-30).
   useEffect(() => {
@@ -167,6 +201,30 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
         </p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
+
+      {today.workday && !today.checked_in && (
+        <p className="muted reminders" role="note">
+          🔔 Reminders {describeReminders(profile)}
+          {schedule.length > 0
+            ? ` · next at ${schedule[0].toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : ' · no more reminders today'}
+        </p>
+      )}
+      {afterMeetings && !calendarConnected && (
+        <div className="card calendar-prompt">
+          {calendarConfigured() ? (
+            <>
+              <span>Connect Google Calendar so I can remind you after your meetings.</span>
+              <button className="btn btn--primary" onClick={handleConnectCalendar}>📅 Connect Google Calendar</button>
+            </>
+          ) : (
+            <span className="muted">Google Calendar isn't set up for this app yet, so I'll remind you at {profile.reminder_time} instead.</span>
+          )}
+        </div>
+      )}
+      {afterMeetings && calendarConnected && (
+        <p className="muted">📅 Google Calendar connected · {meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'} today</p>
+      )}
 
       <section className="card companion">
         <Minion stage={minion.stage} animation={animation} size={220} />

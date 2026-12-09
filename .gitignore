@@ -19,3 +19,5 @@
 /public/assets/
 
 .DS_Store
+/client/.env.local
+/client/.env*.local
