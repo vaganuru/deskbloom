@@ -116,7 +116,7 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByText('Save note'))
     await waitFor(() => expect(api.addNote).toHaveBeenCalledWith(7, 'Busy'))
 
-    fireEvent.click(screen.getByText(/Remind me tomorrow/))
+    fireEvent.click(screen.getByText(/🔔 Remind me/))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
     const when = new Date(api.remindAt.mock.calls[0][0])
     expect(when.getHours()).toBe(10)
@@ -124,6 +124,19 @@ describe('Dashboard', () => {
 
     fireEvent.click(screen.getByText('Close'))
     expect(screen.queryByText(/Rest is part of growing/)).not.toBeInTheDocument()
+  })
+
+  it('on a Friday, offers to remind on Monday', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 11, 15, 0))
+    api.checkIn.mockResolvedValue({ check_in: { id: 8 } })
+    api.remindAt.mockResolvedValue({ habit: {} })
+    setup()
+    fireEvent.click(screen.getByText('🙅 Not today'))
+    fireEvent.click(await screen.findByText('🔔 Remind me Monday at 10:00'))
+    await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
+    expect(new Date(api.remindAt.mock.calls[0][0]).getDay()).toBe(1)
+    vi.useRealTimers()
   })
 
   it('shows API errors', async () => {
@@ -167,7 +180,7 @@ describe('Dashboard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Time for drink water/)
 
     scheduleAt.mockClear()
-    setup(dashboard({ today: { workday: true, done_count: 1, skipped: false } }))
+    setup(dashboard({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } }))
     expect(scheduleAt).not.toHaveBeenCalled()
 
     vi.setSystemTime(new Date(2026, 11, 9, 12, 0))

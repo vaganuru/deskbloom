@@ -60,13 +60,34 @@ describe('TaskCard', () => {
     expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
   })
 
-  it('counts completions today', () => {
-    setup({ today: { workday: true, done_count: 2, skipped: false } })
-    expect(screen.getByText(/Done 2 times today/)).toBeInTheDocument()
+  it('is done for the day after one check-in', () => {
+    setup({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } })
+    expect(screen.getByText(/Done for today/)).toBeInTheDocument()
+    expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
   })
 
-  it('says "time" for one completion', () => {
-    setup({ today: { workday: true, done_count: 1, skipped: false } })
-    expect(screen.getByText(/Done 1 time today/)).toBeInTheDocument()
+  it('rests on days off', () => {
+    setup({ today: { workday: false, done_count: 0, skipped: false, checked_in: false } })
+    expect(screen.getByText(/day off/)).toBeInTheDocument()
+    expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
+  })
+
+  it('shows step-by-step instructions with a safety tip', () => {
+    const habit = { ...dashboard().habit, kind: 'stretch', title: 'Stretch', duration_minutes: 3,
+      steps: ['Roll your shoulders backwards 10 times', 'Bend forward slowly and let your arms hang for a few breaths', 'Rise up on your tiptoes 10 times'],
+      tip: 'Move gently, never into pain.' }
+    setup({ habit })
+    expect(screen.getByText('Stretch for 3 minutes:')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByText('Move gently, never into pain.')).toBeInTheDocument()
+    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(screen.getByText('⏰ Snooze')).toBeInTheDocument()
+    expect(screen.getByText('🙅 Not today')).toBeInTheDocument()
+  })
+
+  it('shows steps without a tip, and 1 minute in singular', () => {
+    setup({ habit: { ...dashboard().habit, steps: ['Sip slowly'], tip: null } })
+    expect(screen.getByText('Drink water for 1 minute:')).toBeInTheDocument()
+    expect(screen.getByText('1 minute · once per workday')).toBeInTheDocument()
   })
 })

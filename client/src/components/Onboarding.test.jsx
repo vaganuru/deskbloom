@@ -9,31 +9,34 @@ vi.mock('../lib/notifications.js', () => ({
 }))
 import { askNotificationPermission, notificationsSupported } from '../lib/notifications.js'
 
-async function goToHabit(user) {
+// welcome -> name -> working time
+async function goToPlan(user, name = 'Tester 1') {
   await user.click(screen.getByText('Next'))
-  await user.type(screen.getByPlaceholderText('Friend'), 'Tester 1')
+  if (name) await user.type(screen.getByPlaceholderText('Friend'), name)
   await user.click(screen.getByText('Next'))
 }
 
 describe('Onboarding', () => {
-  it('walks through setup and creates the profile', async () => {
+  it('asks for working time first, then one habit, and creates the profile', async () => {
     const user = userEvent.setup()
     const onFinish = vi.fn().mockResolvedValue()
     render(<Onboarding catalog={catalog} onFinish={onFinish} />)
 
     expect(screen.getByText("Hi, I'm Pip!")).toBeInTheDocument()
-    await goToHabit(user)
+    await goToPlan(user)
 
+    expect(screen.getByText('When do you work?')).toBeInTheDocument()
+    await user.click(screen.getByText('Fri')) // turn Friday off
+    await user.click(screen.getByText('Sat')) // turn Saturday on
+    await user.click(screen.getByText('Next'))
+
+    expect(screen.getByText(/One habit, once a day, on your workdays/)).toBeInTheDocument()
     const continueBtn = screen.getByText('Continue')
     expect(continueBtn).toBeDisabled()
     await user.click(screen.getByText('Short walk'))
     await user.click(continueBtn)
 
     await user.click(screen.getByText('10 min'))
-    await user.click(screen.getByText('Next'))
-
-    await user.click(screen.getByText('Fri')) // turn Friday off
-    await user.click(screen.getByText('Sat')) // turn Saturday on
     await user.click(screen.getByText('Next'))
 
     await user.click(screen.getByText('Allow notifications'))
@@ -44,28 +47,42 @@ describe('Onboarding', () => {
     )
   })
 
-  it('blocks an end time before the start time and lets you go back', async () => {
+  it('checks working hours and the reminder time, and lets you go back', async () => {
     const user = userEvent.setup()
     render(<Onboarding catalog={catalog} onFinish={vi.fn()} />)
-    await goToHabit(user)
-    await user.click(screen.getByText('Drink water'))
-    await user.click(screen.getByText('Continue'))
-    await user.click(screen.getByText('Next'))
+    await goToPlan(user)
 
     const end = screen.getByLabelText('End')
     await user.clear(end)
     await user.type(end, '08:00')
     expect(screen.getByText(/end time after your start time/)).toBeInTheDocument()
     expect(screen.getByText('Next')).toBeDisabled()
+    await user.clear(end)
+    await user.type(end, '17:00')
+    expect(screen.getByText('Next')).toBeEnabled()
+
+    const reminder = screen.getByLabelText('Reminder')
+    await user.clear(reminder)
+    await user.type(reminder, '18:00')
+    expect(screen.getByText(/reminder during your working hours/)).toBeInTheDocument()
+    expect(screen.getByText('Next')).toBeDisabled()
 
     await user.type(screen.getByLabelText('Start'), '07:00')
-    await user.type(screen.getByLabelText('Reminder'), '07:30')
-    await user.click(screen.getByText('Back'))
-    expect(screen.getByText(/How long for/)).toBeInTheDocument()
-    await user.click(screen.getByText('Back'))
     await user.click(screen.getByText('Back'))
     await user.click(screen.getByText('Back'))
     expect(screen.getByText(/Welcome to/)).toBeInTheDocument()
+  })
+
+  it('lets you go back from the duration step', async () => {
+    const user = userEvent.setup()
+    render(<Onboarding catalog={catalog} onFinish={vi.fn()} />)
+    await goToPlan(user, null)
+    await user.click(screen.getByText('Next'))
+    await user.click(screen.getByText('Drink water'))
+    await user.click(screen.getByText('Continue'))
+    expect(screen.getByText(/How long for/)).toBeInTheDocument()
+    await user.click(screen.getByText('Back'))
+    expect(screen.getByText('Pick one habit to start with')).toBeInTheDocument()
   })
 
   it('can skip notifications and shows errors', async () => {
@@ -74,11 +91,10 @@ describe('Onboarding', () => {
     askNotificationPermission.mockClear()
     const onFinish = vi.fn().mockResolvedValue()
     render(<Onboarding catalog={catalog} onFinish={onFinish} error="Habit kind is not included in the list" />)
-    await user.click(screen.getByText('Next'))
+    await goToPlan(user, null)
     await user.click(screen.getByText('Next'))
     await user.click(screen.getByText('Drink water'))
     await user.click(screen.getByText('Continue'))
-    await user.click(screen.getByText('Next'))
     await user.click(screen.getByText('Next'))
     expect(screen.getByText(/does not support notifications/)).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Habit kind')

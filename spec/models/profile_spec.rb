@@ -28,6 +28,21 @@ RSpec.describe Profile do
     expect(profile.errors[:work_end]).to be_present
   end
 
+  it "keeps the daily reminder inside working hours" do
+    profile.reminder_time = "18:30"
+    expect(profile).not_to be_valid
+    expect(profile.errors[:reminder_time]).to include("should be during your working hours")
+    profile.reminder_time = "09:00"
+    expect(profile).to be_valid
+  end
+
+  it "knows if the user already checked in on a date" do
+    habit = create(:habit)
+    create(:check_in, habit: habit, on_date: Date.new(2026, 12, 9))
+    expect(habit.profile.checked_in_on?(Date.new(2026, 12, 9))).to be true
+    expect(habit.profile.checked_in_on?(Date.new(2026, 12, 10))).to be false
+  end
+
   it "needs at least one valid workday" do
     profile.workdays = ""
     expect(profile).not_to be_valid

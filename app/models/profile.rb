@@ -12,6 +12,7 @@ class Profile < ApplicationRecord
   validates :snooze_minutes, numericality: { only_integer: true, in: 1..240 }
   validate :work_end_after_start
   validate :workdays_are_valid
+  validate :reminder_within_work_hours
 
   def active_habit
     habits.find_by(active: true)
@@ -23,6 +24,11 @@ class Profile < ApplicationRecord
 
   def workday?(date)
     workday_numbers.include?(date.wday)
+  end
+
+  # One answer per day: "I did it" or "Not today" (counts across all habits).
+  def checked_in_on?(date)
+    check_ins.exists?(on_date: date)
   end
 
   def as_json(*)
@@ -39,6 +45,13 @@ class Profile < ApplicationRecord
   end
 
   private
+
+  def reminder_within_work_hours
+    return unless [ work_start, work_end, reminder_time ].all? { |t| t =~ TIME_FORMAT }
+    return if reminder_time >= work_start && reminder_time < work_end
+
+    errors.add(:reminder_time, "should be during your working hours")
+  end
 
   def work_end_after_start
     return unless work_start =~ TIME_FORMAT && work_end =~ TIME_FORMAT

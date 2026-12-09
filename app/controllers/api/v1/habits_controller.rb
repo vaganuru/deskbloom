@@ -7,7 +7,13 @@ module Api
         attrs = params.require(:habit).permit(:kind, :duration_minutes)
         habit = current_habit
 
-        if attrs[:kind].present? && attrs[:kind] != habit.kind
+        switching = attrs[:kind].present? && attrs[:kind] != habit.kind
+        if switching && current_profile.checked_in_on?(today)
+          return render json: { errors: [ "You already checked in today. You can switch your habit on your next workday." ] },
+                        status: :unprocessable_content
+        end
+
+        if switching
           Habit.transaction do
             habit.update!(active: false)
             current_profile.habits.create!(

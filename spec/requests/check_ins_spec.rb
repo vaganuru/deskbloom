@@ -5,6 +5,9 @@ RSpec.describe "Check-ins API" do
   let(:habit) { profile.active_habit }
   let(:headers) { auth_headers(profile) }
 
+  before { travel_to(Time.utc(2026, 12, 9, 12)) } # a Wednesday
+  after { travel_back }
+
   it "grows the minion on 'I did it'" do
     post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
     expect(response).to have_http_status(:created)
@@ -20,7 +23,7 @@ RSpec.describe "Check-ins API" do
     expect(json["minion"]["max"]).to be true
   end
 
-  it "skips the day with an optional note, only once per day" do
+  it "skips the day with an optional note" do
     post "/api/v1/check_ins", params: { status: "skipped", note: "Not interested today" }, headers: headers, as: :json
     expect(response).to have_http_status(:created)
     expect(json["today"]["skipped"]).to be true
@@ -64,5 +67,24 @@ RSpec.describe "Check-ins API" do
     create_list(:check_in, 2, habit: habit)
     get "/api/v1/check_ins", headers: headers
     expect(json["check_ins"].size).to eq(2)
+  end
+
+  it "allows only one answer per day" do
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(json["today"]["checked_in"]).to be true
+
+    %w[done skipped].each do |status|
+      post "/api/v1/check_ins", params: { status: status }, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json["errors"].first).to match(/already checked in today/)
+    end
+    expect(habit.reload.growth_points).to eq(1)
+  end
+
+  it "is closed on days off" do
+    travel_to(Time.utc(2026, 12, 12, 12)) # Saturday
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json["errors"].first).to match(/day off/)
   end
 end

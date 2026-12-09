@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationPermission } from '../lib/notifications.js'
+import { reminderInWorkHours } from '../lib/time.js'
 
 export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose }) {
-  const { profile, habit } = dashboard
+  const { profile, habit, today } = dashboard
+  const habitLocked = Boolean(today?.checked_in)
   const [form, setForm] = useState({ ...profile })
   const [kind, setKind] = useState(habit.kind)
   const [duration, setDuration] = useState(habit.duration_minutes)
@@ -11,6 +13,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
   const [confirmReset, setConfirmReset] = useState(false)
 
   const selected = catalog.habits.find((h) => h.kind === kind)
+  const timeInvalid = form.work_end <= form.work_start || form.workdays.length === 0 || !reminderInWorkHours(form)
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const toggleDay = (d) =>
     setForm({ ...form, workdays: form.workdays.includes(d) ? form.workdays.filter((x) => x !== d) : [...form.workdays, d].sort() })
@@ -35,6 +38,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           <span>Habit</span>
           <select
             value={kind}
+            disabled={habitLocked}
             onChange={(e) => {
               setKind(e.target.value)
               setDuration(catalog.habits.find((h) => h.kind === e.target.value).default_duration)
@@ -51,6 +55,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
             {selected.durations.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
+        {habitLocked && <p className="muted">You already checked in today. One habit per day: you can switch on your next workday.</p>}
         {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your minion keeps growing.</p>}
       </fieldset>
 
@@ -87,9 +92,10 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </p>
       </fieldset>
 
+      {timeInvalid && <p className="hint">Pick at least one workday, an end time after your start time, and a reminder during your working hours.</p>}
       <div className="row">
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
-        <button type="submit" className="btn btn--primary">Save</button>
+        <button type="submit" className="btn btn--primary" disabled={timeInvalid}>Save</button>
       </div>
 
       <div className="danger">

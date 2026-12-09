@@ -33,6 +33,7 @@ module Api
             date: today.iso8601,
             workday: current_profile.workday?(today),
             done_count: todays.done.count,
+            checked_in: current_profile.checked_in_on?(today),
             skipped: todays.skipped.exists?
           },
           history: history.summary

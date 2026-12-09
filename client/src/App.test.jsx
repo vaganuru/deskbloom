@@ -28,9 +28,9 @@ beforeEach(() => {
 async function onboard(user) {
   await user.click(await screen.findByText('Next'))
   await user.click(screen.getByText('Next'))
+  await user.click(screen.getByText('Next'))
   await user.click(screen.getByText('Drink water'))
   await user.click(screen.getByText('Continue'))
-  await user.click(screen.getByText('Next'))
   await user.click(screen.getByText('Next'))
   await user.click(screen.getByText('Not now'))
 }

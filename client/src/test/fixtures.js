@@ -18,9 +18,9 @@ export const days = Array.from({ length: 7 }, (_, i) => ({
 
 export const dashboard = (over = {}) => ({
   profile: { name: 'Tester 1', companion_name: 'Pip', work_start: '09:00', work_end: '17:00', workdays: [1, 2, 3, 4, 5], reminder_time: '10:00', snooze_minutes: 15, music_enabled: true },
-  habit: { id: 1, kind: 'water', title: 'Drink water', emoji: '💧', instruction: 'Drink a glass of water.', duration_minutes: 1, generation: 1, minions_grown: 0, remind_at: null },
+  habit: { id: 1, kind: 'water', title: 'Drink water', emoji: '💧', instruction: 'Drink a glass of water.', steps: [], tip: null, duration_minutes: 1, generation: 1, minions_grown: 0, remind_at: null },
   minion: minion(),
-  today: { date: '2026-12-09', workday: true, done_count: 0, skipped: false },
+  today: { date: '2026-12-09', workday: true, done_count: 0, skipped: false, checked_in: false },
   history: { days_done: 2, total_done: 5, days },
   ...over,
 })

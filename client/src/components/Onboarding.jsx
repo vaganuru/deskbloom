@@ -2,8 +2,10 @@ import { useState } from 'react'
 import Minion from './Minion.jsx'
 import { APP_NAME, COMPANION_NAME, DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationsSupported } from '../lib/notifications.js'
+import { reminderInWorkHours } from '../lib/time.js'
 
-const STEPS = ['welcome', 'name', 'habit', 'duration', 'plan', 'notifications']
+// Working time comes first: Pip is made for remote workers and only shows up on workdays.
+const STEPS = ['welcome', 'name', 'plan', 'habit', 'duration', 'notifications']
 
 export default function Onboarding({ catalog, onFinish, error }) {
   const [step, setStep] = useState(0)
@@ -14,7 +16,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
   const [saving, setSaving] = useState(false)
 
   const habit = catalog.habits.find((h) => h.kind === kind)
-  const planInvalid = plan.work_end <= plan.work_start || plan.workdays.length === 0
+  const planInvalid = plan.work_end <= plan.work_start || plan.workdays.length === 0 || !reminderInWorkHours(plan)
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1))
   const back = () => setStep((s) => Math.max(s - 1, 0))
 
@@ -64,6 +66,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
       {current === 'habit' && (
         <>
           <h2>Pick one habit to start with</h2>
+          <p className="muted">One habit, once a day, on your workdays. That's how you'll see real progress.</p>
           <div className="habit-grid" role="radiogroup" aria-label="Habits">
             {catalog.habits.map((h) => (
               <button
@@ -109,8 +112,8 @@ export default function Onboarding({ catalog, onFinish, error }) {
 
       {current === 'plan' && (
         <>
-          <h2>Your plan</h2>
-          <p className="muted">I'll only remind you during your working time.</p>
+          <h2>When do you work?</h2>
+          <p className="muted">I'm here for your workdays only. I'll remind you once a day, during your working hours.</p>
           <div className="row" aria-label="Workdays">
             {DAY_NAMES.map((d, i) => (
               <button key={d} aria-pressed={plan.workdays.includes(i)} className={`chip ${plan.workdays.includes(i) ? 'chip--on' : ''}`} onClick={() => toggleDay(i)}>
@@ -123,7 +126,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
             <label className="field"><span>End</span><input type="time" value={plan.work_end} onChange={(e) => setPlan({ ...plan, work_end: e.target.value })} /></label>
             <label className="field"><span>Reminder</span><input type="time" value={plan.reminder_time} onChange={(e) => setPlan({ ...plan, reminder_time: e.target.value })} /></label>
           </div>
-          {planInvalid && <p className="hint">Pick at least one day, and an end time after your start time.</p>}
+          {planInvalid && <p className="hint">Pick at least one workday, an end time after your start time, and a reminder during your working hours.</p>}
           <div className="row">
             <button className="btn" onClick={back}>Back</button>
             <button className="btn btn--primary" onClick={next} disabled={planInvalid}>Next</button>

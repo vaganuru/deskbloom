@@ -9,7 +9,7 @@ import Settings from './Settings.jsx'
 import { api } from '../lib/api.js'
 import { playCelebration, playDone, playLevelUp } from '../lib/audio.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
-import { atTime, tomorrowAt } from '../lib/time.js'
+import { atTime, dayLabel, nextWorkdayAt } from '../lib/time.js'
 
 const ANIMATION_MS = 2400
 
@@ -27,6 +27,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
   const companion = profile.companion_name
   const greeting = profile.name ? `Hi ${profile.name}!` : 'Hi there!'
+  const reminderDay = dayLabel(nextWorkdayAt(profile.reminder_time, profile.workdays))
   const remindText = `Time for ${habit.title.toLowerCase()} (${habit.duration_minutes} min). ${habit.instruction}`
 
   function animate(name) {
@@ -42,7 +43,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     showNotification(`${companion} says: time for your habit!`, remindText)
   }
 
-  // "Remind me tomorrow" after a skipped day.
+  // "Remind me on my next workday" after a skipped day.
   useEffect(() => {
     if (!habit.remind_at) return undefined
     return scheduleAt(new Date(habit.remind_at), async () => {
@@ -54,12 +55,12 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
   // Daily reminder at the chosen time, on workdays, if not answered yet (DISCO-22).
   useEffect(() => {
-    if (!today.workday || today.done_count > 0 || today.skipped) return undefined
+    if (!today.workday || today.checked_in) return undefined
     const when = atTime(profile.reminder_time)
     if (when <= new Date()) return undefined
     return scheduleAt(when, () => remind('daily'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.reminder_time, today.workday, today.done_count, today.skipped])
+  }, [profile.reminder_time, today.workday, today.checked_in])
 
   // Snooze: the reminder comes back after snooze_minutes (DISCO-30).
   useEffect(() => {
@@ -119,7 +120,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
   async function handleRemindTomorrow() {
     await askNotificationPermission()
-    const result = await run(() => api.remindAt(tomorrowAt(profile.reminder_time).toISOString()))
+    const result = await run(() => api.remindAt(nextWorkdayAt(profile.reminder_time, profile.workdays).toISOString()))
     if (result) onChange(result)
   }
 
@@ -189,6 +190,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       {skipCheckIn && (
         <SkipPanel
           reminderTime={profile.reminder_time}
+          reminderDay={reminderDay}
           reminderSet={Boolean(habit.remind_at)}
           permission={notificationPermission()}
           onSaveNote={(note) => run(() => api.addNote(skipCheckIn.id, note))}

@@ -7,11 +7,11 @@ module Api
       end
 
       # "I did it" (status: done) or "Not today" (status: skipped).
+      # Only on workdays, and only one answer per day, so progress shows real days.
       def create
         status = params.require(:status)
-        if status == "skipped" && current_habit.check_ins.skipped.exists?(on_date: today)
-          return render json: { errors: [ "Today is already skipped" ] }, status: :unprocessable_content
-        end
+        error = check_in_blocker
+        return render json: { errors: [ error ] }, status: :unprocessable_content if error
 
         result = CheckInRecorder.new(current_habit, today: today).call(status: status, note: params[:note])
         if result.success?
@@ -33,6 +33,13 @@ module Api
         else
           render_errors(check_in)
         end
+      end
+
+      private
+
+      def check_in_blocker
+        return "Today is your day off. Pip is resting too." unless current_profile.workday?(today)
+        "You've already checked in today. See you on your next workday!" if current_profile.checked_in_on?(today)
       end
     end
   end

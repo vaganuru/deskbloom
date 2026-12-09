@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 // Shown after "Not today": a hug, an optional reflection note (DISCO-34)
 // and the offer to send a browser reminder tomorrow.
-export default function SkipPanel({ reminderTime, onSaveNote, onRemindTomorrow, onClose, reminderSet, permission }) {
+export default function SkipPanel({ reminderTime, reminderDay = 'tomorrow', onSaveNote, onRemindTomorrow, onClose, reminderSet, permission }) {
   const [writing, setWriting] = useState(false)
   const [note, setNote] = useState('')
   const [noteSaved, setNoteSaved] = useState(false)
@@ -37,15 +37,15 @@ export default function SkipPanel({ reminderTime, onSaveNote, onRemindTomorrow, 
 
       {reminderSet ? (
         <>
-          <p className="success">🔔 I'll remind you tomorrow at {reminderTime}.</p>
+          <p className="success">🔔 I'll remind you {reminderDay} at {reminderTime}.</p>
           {permission !== 'granted' && (
             <p className="hint">Browser notifications are off, so keep this tab open and I'll show the reminder here.</p>
           )}
         </>
       ) : (
         <div className="row">
-          <span>Should I remind you tomorrow?</span>
-          <button className="btn btn--primary" onClick={onRemindTomorrow}>🔔 Remind me tomorrow at {reminderTime}</button>
+          <span>Should I remind you {reminderDay}?</span>
+          <button className="btn btn--primary" onClick={onRemindTomorrow}>🔔 Remind me {reminderDay} at {reminderTime}</button>
         </div>
       )}
 

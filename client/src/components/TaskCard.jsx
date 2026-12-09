@@ -2,7 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 import { startTaskMusic } from '../lib/audio.js'
 import { formatClock } from '../lib/time.js'
 
+const minutes = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`
+
+function Instructions({ habit }) {
+  if (!habit.steps?.length) return <p className="task__instruction">{habit.instruction}</p>
+  return (
+    <div className="task__instruction">
+      <p>
+        <strong>
+          {habit.title} for {minutes(habit.duration_minutes)}:
+        </strong>
+      </p>
+      <ul className="task__steps">
+        {habit.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ul>
+      {habit.tip && <p className="task__tip">{habit.tip}</p>}
+    </div>
+  )
+}
+
 // One clear task at a time (DISCO-37) with the three one-click answers (DISCO-28).
+// One answer per workday, so the minion's growth shows real days of practice.
 export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
@@ -37,21 +59,28 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
 
   const running = secondsLeft !== null
 
+  let state = 'open'
+  if (!today.workday) state = 'day-off'
+  else if (today.done_count > 0) state = 'done'
+  else if (today.skipped) state = 'skipped'
+
   return (
     <section className="card task" aria-label="Your habit task">
       <header className="task__header">
         <span className="task__emoji" aria-hidden="true">{habit.emoji}</span>
         <div>
           <h2>{habit.title}</h2>
-          <p className="muted">{habit.duration_minutes} min</p>
+          <p className="muted">{minutes(habit.duration_minutes)} · once per workday</p>
         </div>
       </header>
-      <p className="task__instruction">{habit.instruction}</p>
 
-      {today.skipped && today.done_count === 0 ? (
-        <p className="muted">You're resting today. That's okay. See you tomorrow! 🤗</p>
-      ) : (
+      {state === 'day-off' && <p className="muted">🌙 Today is your day off. Pip is resting too. See you on your next workday!</p>}
+      {state === 'done' && <p className="success">🎉 Done for today! Pip grew a little. See you on your next workday.</p>}
+      {state === 'skipped' && <p className="muted">You're resting today. That's okay. See you on your next workday! 🤗</p>}
+
+      {state === 'open' && (
         <>
+          <Instructions habit={habit} />
           <div className="row">
             {!running && (
               <button className="btn" onClick={() => setSecondsLeft(habit.duration_minutes * 60)}>
@@ -73,13 +102,8 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
           <div className="task__actions">
             <button className="btn btn--primary btn--big" onClick={done} disabled={busy}>✅ I did it</button>
             <button className="btn" onClick={onSnooze} disabled={busy}>⏰ Snooze</button>
-            {!today.skipped && (
-              <button className="btn" onClick={onSkip} disabled={busy}>🙅 Not today</button>
-            )}
+            <button className="btn" onClick={onSkip} disabled={busy}>🙅 Not today</button>
           </div>
-          {today.done_count > 0 && (
-            <p className="muted">Done {today.done_count} {today.done_count === 1 ? 'time' : 'times'} today. Every one helps me grow!</p>
-          )}
         </>
       )}
     </section>

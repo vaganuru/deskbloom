@@ -69,3 +69,19 @@ describe('Settings', () => {
     expect(p.onReset).toHaveBeenCalled()
   })
 })
+
+describe('Settings rules', () => {
+  it('keeps one habit per day once checked in', () => {
+    const d = dashboard({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } })
+    render(<Settings dashboard={d} catalog={catalog} onSaveProfile={vi.fn()} onSaveHabit={vi.fn()} onReset={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Habit')).toBeDisabled()
+    expect(screen.getByText(/switch on your next workday/)).toBeInTheDocument()
+  })
+
+  it('blocks a reminder outside working hours', () => {
+    render(<Settings dashboard={dashboard()} catalog={catalog} onSaveProfile={vi.fn()} onSaveHabit={vi.fn()} onReset={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Daily reminder'), { target: { value: '19:00' } })
+    expect(screen.getByText(/reminder during your working hours/)).toBeInTheDocument()
+    expect(screen.getByText('Save')).toBeDisabled()
+  })
+})

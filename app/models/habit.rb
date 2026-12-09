@@ -23,6 +23,8 @@ class Habit < ApplicationRecord
       title: details[:title],
       emoji: details[:emoji],
       instruction: details[:instruction],
+      steps: details[:steps],
+      tip: details[:tip],
       duration_minutes: duration_minutes,
       generation: generation,
       minions_grown: minions_grown,

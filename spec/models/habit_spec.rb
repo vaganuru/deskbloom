@@ -13,6 +13,17 @@ RSpec.describe Habit do
     expect(habit.minion).to be_a(MinionGrowth)
   end
 
+  it "includes step-by-step instructions for stretching" do
+    stretch = build(:habit, kind: "stretch", duration_minutes: 3).as_json
+    expect(stretch[:steps]).to eq([
+      "Roll your shoulders backwards 10 times",
+      "Bend forward slowly and let your arms hang for a few breaths",
+      "Rise up on your tiptoes 10 times"
+    ])
+    expect(stretch[:tip]).to eq("Move gently, never into pain.")
+    expect(HabitCatalog.fetch("stretch")[:default_duration]).to eq(3)
+  end
+
   it "serialises with instruction and duration" do
     expect(habit.as_json).to include(kind: "water", title: "Drink water", duration_minutes: 1, remind_at: nil)
   end
