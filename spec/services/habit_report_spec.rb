@@ -44,6 +44,14 @@ RSpec.describe HabitReport do
     expect(r[:highlights].join(" ")).not_to match(/fail|missed/i)
   end
 
+  it "counts breathing breaks for the mind" do
+    breathe = create(:habit, profile: profile, kind: "breathe", duration_minutes: 1, active: false)
+    create_list(:check_in, 2, habit: breathe, on_date: today - 1)
+    r = report("week")
+    expect(r[:wellbeing][:mind][:breathing_breaks]).to eq(2)
+    expect(r[:highlights].join(" ")).to include("2 calming breathing breaks")
+  end
+
   it "reports the month" do
     r = report("month")
     expect(r[:totals][:breaks]).to eq(8)

@@ -17,8 +17,22 @@ class ApplicationController < ActionController::API
     Time.use_zone(zone, &block)
   end
 
+  # The current time, or the simulated time a tester picked in test mode (X-Test-Time header).
+  def now
+    @now ||= simulated_time || Time.current
+  end
+
   def today
-    Time.zone.today
+    now.to_date
+  end
+
+  def simulated_time
+    raw = request.headers["X-Test-Time"].presence
+    return unless raw && TestMode.enabled?
+
+    Time.zone.parse(raw)
+  rescue ArgumentError
+    nil
   end
 
   def render_errors(record)

@@ -74,7 +74,8 @@ describe('TaskCard', () => {
 
   it('rests on days off', () => {
     setup({ today: { workday: false, done_count: 0, skipped: false, checked_in: false } })
-    expect(screen.getByText(/day off/)).toBeInTheDocument()
+    expect(screen.getByText(/Today is your day off/)).toBeInTheDocument()
+    expect(screen.getByText('1 minute · day off')).toBeInTheDocument()
     expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
   })
 

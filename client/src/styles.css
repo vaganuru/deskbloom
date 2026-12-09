@@ -130,3 +130,7 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 .bars__label { font-size: 0.75rem; color: var(--muted); }
 .reflections { margin: 0; padding-left: 1.2em; line-height: 1.8; }
 .week__day--partial { background: #eef8e4; }
+.test-banner { background: #ede7ff; color: #4a2d9c; border-radius: 10px; padding: 6px 12px; margin: 0; font-weight: 700; }
+.test-panel { border: 2px dashed #b9a6f5; }
+.habit-grid--compact .habit-option { padding: 10px; }
+.habit-option:disabled { opacity: 0.55; cursor: not-allowed; }

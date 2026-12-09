@@ -2,7 +2,7 @@
 
 **Grow a green apple minion, one small habit at a time.**
 
-Mindful Minion is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
+Mindful Minion is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
 
 Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vitest tests at **99%+ line coverage**.
 
@@ -25,7 +25,9 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | ⏱️ **Task timer + music** | Clear instructions (step by step for stretching), a countdown timer for your chosen duration, and optional calm music. |
 | 🎵 **Generated sounds** | All music and sounds are made live with the **Web Audio API**: no audio files and no licence questions. |
 | 📅 **Your week** | A 7-day strip: fully grown days, days with some breaks, rest days. No streaks and no guilt. |
-| ⚙️ **Settings** | Habit, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
+| 🌬️ **Five screen-friendly habits** | Drink water, Stretch (step by step), Short walk, Rest your eyes, and **Deep breathing** (a 1-minute calming breath for long screen days, counted under "mind" in the reports). |
+| ⚙️ **Settings** | Habit cards with tick boxes, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
+| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, add 30 days of sample history for the reports, or reset today. On in development; in production only with `ENABLE_TEST_MODE=1`. |
 | 🔒 **No account needed** | Onboarding creates an anonymous profile. The browser keeps a random device token in `localStorage`. No email, no password. |
 | ♿ **Accessible** | ARIA roles and labels, keyboard-friendly buttons, and `prefers-reduced-motion` support. |
 
@@ -65,8 +67,10 @@ The React app is built into `public/`, and Rails serves it for every non-API pat
 | GET / POST | `/check_ins` | List, or record `done` / `skipped` |
 | PATCH | `/check_ins/:id` | Add a reflection note |
 | GET | `/report?period=day, week or month` | Well-being report with totals, body & mind, consistency, trend and highlights |
+| POST | `/test_mode/sample_history` | Test mode: fill past workdays with sample breaks |
+| DELETE | `/test_mode/today` | Test mode: clear today's answers |
 
-The browser sends its time zone in `X-Time-Zone`, so "today" always matches the user's own day.
+The browser sends its time zone in `X-Time-Zone`, so "today" always matches the user's own day. In test mode it also sends `X-Test-Time`, the simulated time.
 
 ### Growth rules (`app/services/minion_growth.rb`)
 
@@ -114,17 +118,27 @@ Without a client ID, the app still works with the regular 45/60/90-minute remind
 
 **Demo data:** `bin/rails db:seed` creates a profile (every day is a workday) whose minion is one break away from fully grown, plus five full days of history for the reports.
 
+## Testing different days (test mode)
+
+Open the app in development and scroll to **🧪 Test mode** at the bottom of the main screen:
+
+1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, the minion and "today" all follow it.
+2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).
+3. **Add 30 days of sample history** to see full weekly and monthly reports.
+4. **Reset today** clears today's breaks so Pip is a seed again.
+5. **Real time** goes back to the real clock.
+
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 95 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 115 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 105 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 128 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 95 | 99.7% | 98% |
-| React (Vitest + V8) | 115 | 99.8% | 98% |
+| Rails (RSpec + SimpleCov) | 105 | 99.5% | 98% |
+| React (Vitest + V8) | 128 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

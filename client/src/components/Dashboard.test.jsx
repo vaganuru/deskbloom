@@ -292,7 +292,7 @@ describe('Dashboard', () => {
     api.updateProfile.mockResolvedValue({ profile: {} })
     const { onChange } = setup()
     fireEvent.click(screen.getByLabelText('Open settings'))
-    fireEvent.change(screen.getByLabelText('Habit'), { target: { value: 'walk' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Short walk/ }))
     fireEvent.click(screen.getByText('Save'))
     await waitFor(() => expect(api.updateProfile).toHaveBeenCalled())
     expect(api.updateHabit).toHaveBeenCalledWith({ kind: 'walk', duration_minutes: 5 })
@@ -307,5 +307,19 @@ describe('Dashboard', () => {
     expect(onReset).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Cancel'))
     expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+  })
+
+  describe('test mode', () => {
+    it('shows the test panel only when the server allows it', () => {
+      setup()
+      expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument()
+    })
+
+    it('shows the panel and a banner while pretending', () => {
+      localStorage.setItem('mindful-minion-test-offset', String(48 * 3600 * 1000))
+      render(<Dashboard dashboard={dashboard()} catalog={{ ...catalog, test_mode: true }} onChange={vi.fn()} onReset={vi.fn()} />)
+      expect(screen.getByText(/Test mode: pretending it's/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Test mode/ })).toBeInTheDocument()
+    })
   })
 })

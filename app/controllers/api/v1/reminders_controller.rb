@@ -4,7 +4,7 @@ module Api
     class RemindersController < BaseController
       def create
         remind_at = Time.zone.parse(params.require(:remind_at).to_s)
-        if remind_at.nil? || remind_at <= Time.current || remind_at > 7.days.from_now
+        if remind_at.nil? || remind_at <= now || remind_at > now + 7.days
           return render json: { errors: [ "Reminder time must be within the next 7 days" ] }, status: :unprocessable_content
         end
 

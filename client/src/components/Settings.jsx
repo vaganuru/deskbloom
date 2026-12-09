@@ -39,27 +39,43 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
 
       <fieldset>
         <legend>Habit</legend>
-        <label className="field">
-          <span>Habit</span>
-          <select
-            value={kind}
-            disabled={habitLocked}
-            onChange={(e) => {
-              setKind(e.target.value)
-              setDuration(catalog.habits.find((h) => h.kind === e.target.value).default_duration)
-            }}
-          >
-            {catalog.habits.map((h) => (
-              <option key={h.kind} value={h.kind}>{h.emoji} {h.title}</option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Duration (minutes)</span>
-          <select value={duration} onChange={(e) => setDuration(e.target.value)}>
-            {selected.durations.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
+        <p className="muted">Pick one habit for your breaks.</p>
+        <div className="habit-grid habit-grid--compact" role="radiogroup" aria-label="Habit">
+          {catalog.habits.map((h) => (
+            <button
+              type="button"
+              key={h.kind}
+              role="radio"
+              aria-checked={kind === h.kind}
+              disabled={habitLocked && h.kind !== kind}
+              className={`habit-option ${kind === h.kind ? 'habit-option--selected' : ''}`}
+              onClick={() => {
+                setKind(h.kind)
+                if (h.kind !== kind) setDuration(h.default_duration)
+              }}
+            >
+              <span aria-hidden="true">{kind === h.kind ? '☑️' : '⬜'}</span>
+              <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+              <strong>{h.title}</strong>
+              <small>{h.description}</small>
+            </button>
+          ))}
+        </div>
+        <p className="muted">How long?</p>
+        <div className="row" role="radiogroup" aria-label="Duration">
+          {selected.durations.map((d) => (
+            <button
+              type="button"
+              key={d}
+              role="radio"
+              aria-checked={Number(duration) === d}
+              className={`chip ${Number(duration) === d ? 'chip--on' : ''}`}
+              onClick={() => setDuration(d)}
+            >
+              {d} min
+            </button>
+          ))}
+        </div>
         {habitLocked && <p className="muted">You already checked in today. One habit per day: you can switch on your next workday.</p>}
         {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your minion keeps growing.</p>}
       </fieldset>

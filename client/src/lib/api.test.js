@@ -77,3 +77,21 @@ describe('api', () => {
     ])
   })
 })
+
+describe('api in test mode', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends the simulated time and has the test endpoints', async () => {
+    localStorage.setItem('mindful-minion-test-offset', String(24 * 3600 * 1000))
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, ok: true, json: () => Promise.resolve({}) })
+    vi.stubGlobal('fetch', fetchMock)
+    await api.sampleHistory()
+    await api.resetToday()
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/v1/test_mode/sample_history')
+    expect(JSON.parse(options.body)).toEqual({ days: 30 })
+    expect(new Date(options.headers['X-Test-Time']).getTime() - Date.now()).toBeGreaterThan(23 * 3600 * 1000)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/test_mode/today')
+    expect(fetchMock.mock.calls[1][1].method).toBe('DELETE')
+  })
+})

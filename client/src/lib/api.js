@@ -1,3 +1,5 @@
+import { isSimulated, now } from './clock.js'
+
 const TOKEN_KEY = 'mindful-minion-device-token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
@@ -18,6 +20,7 @@ export async function request(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json', 'X-Time-Zone': timeZone() }
   const token = getToken()
   if (token) headers['X-Device-Token'] = token
+  if (isSimulated()) headers['X-Test-Time'] = now().toISOString()
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(`/api/v1${path}`, {
@@ -42,6 +45,8 @@ export const api = {
   deleteProfile: () => request('/profile', { method: 'DELETE' }),
   updateHabit: (habit) => request('/habit', { method: 'PATCH', body: { habit } }),
   report: (period) => request(`/report?period=${period}`),
+  sampleHistory: (days = 30) => request('/test_mode/sample_history', { method: 'POST', body: { days } }),
+  resetToday: () => request('/test_mode/today', { method: 'DELETE' }),
   checkIn: (status, note) => request('/check_ins', { method: 'POST', body: { status, note } }),
   addNote: (id, note) => request(`/check_ins/${id}`, { method: 'PATCH', body: { note } }),
   remindAt: (remindAt) => request('/habit/reminder', { method: 'POST', body: { remind_at: remindAt } }),

@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import TestPanel from './TestPanel.jsx'
+import { dashboard } from '../test/fixtures.js'
+import { isSimulated, now, setSimulatedTime } from '../lib/clock.js'
+
+vi.mock('../lib/api.js', () => ({ api: { dashboard: vi.fn(), sampleHistory: vi.fn(), resetToday: vi.fn() } }))
+import { api } from '../lib/api.js'
+
+function setup(props = {}) {
+  const onChange = vi.fn()
+  render(<TestPanel workStart="09:00" workdays={[1, 2, 3, 4, 5]} onChange={onChange} {...props} />)
+  return onChange
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.dashboard.mockResolvedValue(dashboard())
+})
+
+describe('TestPanel', () => {
+  it('starts folded and opens', () => {
+    setup()
+    expect(screen.queryByText('+1 hour')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Test mode/))
+    expect(screen.getByText('+1 hour')).toBeInTheDocument()
+  })
+
+  it('opens straight away when already pretending', () => {
+    setSimulatedTime(new Date(2030, 0, 7, 9, 0))
+    setup()
+    expect(screen.getByText('+1 hour')).toBeInTheDocument()
+  })
+
+  it('jumps to a chosen date and time and reloads the dashboard', async () => {
+    const onChange = setup()
+    fireEvent.click(screen.getByText(/Test mode/))
+    fireEvent.change(screen.getByLabelText('Pretend it is'), { target: { value: '2030-01-07T14:30' } })
+    fireEvent.click(screen.getByText('Go'))
+    expect(await screen.findByRole('status')).toHaveTextContent(/Now pretending it's Monday,? 7 Jan.*14:30/)
+    expect(now().getHours()).toBe(14)
+    expect(isSimulated()).toBe(true)
+    expect(onChange).toHaveBeenCalled()
+  })
+
+  it('moves one hour on, to the next workday, to a day off, and back to real time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 11, 15, 0)) // Friday
+    setup()
+    fireEvent.click(screen.getByText(/Test mode/))
+
+    fireEvent.click(screen.getByText('+1 hour'))
+    await waitFor(() => expect(now().getHours()).toBe(16))
+
+    fireEvent.click(screen.getByText('Next day off'))
+    await waitFor(() => expect(now().getDay()).toBe(6)) // Saturday
+
+    fireEvent.click(screen.getByText('Next workday start'))
+    await waitFor(() => expect(now().getDay()).toBe(1)) // Monday
+    expect(now().getHours()).toBe(9)
+
+    fireEvent.click(screen.getByText('Real time'))
+    expect(await screen.findByText('Back to real time.')).toBeInTheDocument()
+    expect(isSimulated()).toBe(false)
+    vi.useRealTimers()
+  })
+
+  it('has no day-off button when every day is a workday', () => {
+    setup({ workdays: [0, 1, 2, 3, 4, 5, 6] })
+    fireEvent.click(screen.getByText(/Test mode/))
+    expect(screen.queryByText('Next day off')).not.toBeInTheDocument()
+  })
+
+  it('adds sample history and resets today', async () => {
+    api.sampleHistory.mockResolvedValue({ ...dashboard(), sample_days: 22 })
+    api.resetToday.mockResolvedValue(dashboard())
+    const onChange = setup()
+    fireEvent.click(screen.getByText(/Test mode/))
+    fireEvent.click(screen.getByText('Add 30 days of sample history'))
+    expect(await screen.findByText(/sample history for 22 workdays/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Reset today'))
+    expect(await screen.findByText(/Pip is a seed again/)).toBeInTheDocument()
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows errors', async () => {
+    api.resetToday.mockRejectedValue(new Error('Not found'))
+    setup()
+    fireEvent.click(screen.getByText(/Test mode/))
+    fireEvent.click(screen.getByText('Reset today'))
+    expect(await screen.findByRole('status')).toHaveTextContent('⚠️ Not found')
+  })
+})

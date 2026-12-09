@@ -67,7 +67,8 @@ class HabitReport
       },
       hydration: { glasses: count_for(done, "water") },
       eyes: { eye_breaks: count_for(done, "rest_eyes"), minutes: minutes_for(done, "rest_eyes") },
-      mind: { mindful_pauses: done.size, screen_free_minutes: done.sum(&:duration_minutes), reflections: reflections.size }
+      mind: { mindful_pauses: done.size, breathing_breaks: count_for(done, "breathe"),
+              screen_free_minutes: done.sum(&:duration_minutes), reflections: reflections.size }
     }
   end
 
@@ -121,6 +122,8 @@ class HabitReport
     end
     list << "You drank #{well[:hydration][:glasses]} mindful glasses of water." if well[:hydration][:glasses].positive?
     list << "You gave your eyes #{well[:eyes][:eye_breaks]} screen breaks." if well[:eyes][:eye_breaks].positive?
+    breaths = well[:mind][:breathing_breaks]
+    list << "You took #{breaths} calming breathing #{breaths == 1 ? 'break' : 'breaks'} for your mind." if breaths.positive?
     full = full_days(done)
     list << "Pip grew into a full Green Apple Minion on #{full} #{full == 1 ? 'day' : 'days'}! 🍏" if full.positive?
     change = trend(done.size)[:change_percent]

@@ -1,4 +1,4 @@
-# The four starter habits a user can pick from (DISCO-9, DISCO-35, DISCO-36).
+# The five starter habits a user can pick from (DISCO-9, DISCO-35, DISCO-36).
 # A habit can have simple `instruction` text, or numbered `steps` plus a safety `tip`.
 module HabitCatalog
   HABITS = {
@@ -43,6 +43,22 @@ module HabitCatalog
       instruction: "Look at something about 6 metres away, blink slowly, and relax your eyes.",
       steps: [],
       tip: nil,
+      durations: [ 1, 2, 3 ],
+      default_duration: 1
+    },
+    # For long screen days: a short breathing break calms the mind and eases stress.
+    "breathe" => {
+      title: "Deep breathing",
+      emoji: "🌬️",
+      description: "Calm your mind with a few slow, deep breaths.",
+      instruction: "Breathe slowly and let your shoulders drop.",
+      steps: [
+        "Sit back and let your shoulders drop",
+        "Breathe in through your nose for 4 counts",
+        "Hold for 4 counts, then breathe out slowly for 6 counts",
+        "Repeat 5 times"
+      ],
+      tip: "If you feel dizzy, go back to breathing normally.",
       durations: [ 1, 2, 3 ],
       default_duration: 1
     }

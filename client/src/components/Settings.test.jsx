@@ -17,7 +17,7 @@ function setup(data = dashboard()) {
 describe('Settings', () => {
   it('changes duration, workdays, hours, interval, snooze, music and sounds', async () => {
     const p = setup()
-    fireEvent.change(screen.getByLabelText('Duration (minutes)'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('radio', { name: '3 min' }))
     fireEvent.click(screen.getByText('Mon'))
     fireEvent.click(screen.getByText('Sat'))
     fireEvent.change(screen.getByLabelText('Start'), { target: { value: '08:00' } })
@@ -71,15 +71,26 @@ describe('Settings', () => {
     expect(p.onSaveHabit).not.toHaveBeenCalled()
   })
 
+  it('shows every habit as a card with the chosen one ticked', () => {
+    setup()
+    const water = screen.getByRole('radio', { name: /Drink water/ })
+    expect(water).toHaveAttribute('aria-checked', 'true')
+    expect(water).toHaveTextContent('☑️')
+    expect(screen.getByRole('radio', { name: /Short walk/ })).toHaveTextContent('⬜')
+    fireEvent.click(water) // picking the same habit keeps its duration
+    expect(screen.getByRole('radio', { name: '1 min' })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('explains that switching habit keeps progress', () => {
     setup()
-    fireEvent.change(screen.getByLabelText('Habit'), { target: { value: 'walk' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Short walk/ }))
     expect(screen.getByText(/past check-ins stay/)).toBeInTheDocument()
   })
 
   it('keeps one habit per day once checked in', () => {
     setup(dashboard({ today: { workday: true, done_count: 1, goal: 7, complete: false, skipped: false, checked_in: true } }))
-    expect(screen.getByLabelText('Habit')).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Short walk/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Drink water/ })).toBeEnabled()
     expect(screen.getByText(/switch on your next workday/)).toBeInTheDocument()
   })
 

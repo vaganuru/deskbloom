@@ -11,6 +11,8 @@ import { api } from '../lib/api.js'
 import { playCelebration, playGrow, playLevelUp } from '../lib/audio.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
 import { dayLabel, nextWorkdayAt } from '../lib/time.js'
+import { isSimulated, now } from '../lib/clock.js'
+import TestPanel, { describeTime } from './TestPanel.jsx'
 import { describeReminders, reminderSchedule } from '../lib/reminders.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
@@ -18,6 +20,7 @@ const ANIMATION_MS = 2400
 const clock = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
+  // testMode comes from the server: true in development, off in production unless enabled.
   const { profile, habit, minion, today, history } = dashboard
   const [view, setView] = useState('home')
   const [animation, setAnimation] = useState('idle')
@@ -34,7 +37,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   const companion = profile.companion_name
   const greeting = profile.name ? `Hi ${profile.name}!` : 'Hi there!'
   const firstSlot = profile.reminder_slots[0] || profile.work_start
-  const reminderDay = dayLabel(nextWorkdayAt(firstSlot, profile.workdays))
+  const reminderDay = dayLabel(nextWorkdayAt(firstSlot, profile.workdays, now()), now())
   const remindText = `Time for ${habit.title.toLowerCase()} (${habit.duration_minutes} min). ${habit.instruction}`
   const sounds = profile.sounds_enabled
   const dayOpen = today.workday && !today.complete && !today.skipped
@@ -55,10 +58,14 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   // "Remind me on my next workday" after a skipped day.
   useEffect(() => {
     if (!habit.remind_at) return undefined
-    return scheduleAt(new Date(habit.remind_at), async () => {
-      remind()
-      onChange(await api.cancelReminder())
-    })
+    return scheduleAt(
+      new Date(habit.remind_at),
+      async () => {
+        remind()
+        onChange(await api.cancelReminder())
+      },
+      now().getTime(),
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habit.remind_at])
 
@@ -83,10 +90,10 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   }, [afterMeetings, calendarConnected])
 
   // Every 45/60/90 minutes during working hours, until today's minion is fully grown (DISCO-22).
-  const schedule = dayOpen ? reminderSchedule(profile, new Date(), meetings) : []
+  const schedule = dayOpen ? reminderSchedule(profile, now(), meetings) : []
   const scheduleKey = schedule.map((d) => d.getTime()).join(',')
   useEffect(() => {
-    const cancels = schedule.map((when) => scheduleAt(when, remind))
+    const cancels = schedule.map((when) => scheduleAt(when, remind, now().getTime()))
     return () => cancels.forEach((cancel) => cancel())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduleKey])
@@ -94,10 +101,14 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   // Snooze: the reminder comes back after snooze_minutes (DISCO-30).
   useEffect(() => {
     if (!snoozeUntil) return undefined
-    return scheduleAt(snoozeUntil, () => {
-      setSnoozeUntil(null)
-      remind()
-    })
+    return scheduleAt(
+      snoozeUntil,
+      () => {
+        setSnoozeUntil(null)
+        remind()
+      },
+      now().getTime(),
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snoozeUntil])
 
@@ -155,12 +166,12 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
   function handleSnooze() {
     setNudge(null)
-    setSnoozeUntil(new Date(Date.now() + profile.snooze_minutes * 60_000))
+    setSnoozeUntil(new Date(now().getTime() + profile.snooze_minutes * 60_000))
   }
 
   async function handleRemindTomorrow() {
     await askNotificationPermission()
-    const result = await run(() => api.remindAt(nextWorkdayAt(firstSlot, profile.workdays).toISOString()))
+    const result = await run(() => api.remindAt(nextWorkdayAt(firstSlot, profile.workdays, now()).toISOString()))
     if (result) onChange(result)
   }
 
@@ -202,6 +213,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
           <button className="btn btn--ghost" onClick={() => setView('settings')} aria-label="Open settings">⚙️ Settings</button>
         </span>
       </header>
+
+      {isSimulated() && <p className="test-banner">🧪 Test mode: pretending it's {describeTime(now())}</p>}
 
       {nudge && (
         <div className="nudge" role="alert">
@@ -268,6 +281,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       )}
 
       <WeekStrip history={history} />
+
+      {catalog.test_mode && <TestPanel workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} />}
 
       {celebrate && (
         <Celebration companionName={companion} minionsGrown={habit.minions_grown} onClose={() => setCelebrate(false)} />

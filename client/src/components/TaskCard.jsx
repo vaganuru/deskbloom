@@ -70,7 +70,10 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
         <span className="task__emoji" aria-hidden="true">{habit.emoji}</span>
         <div>
           <h2>{habit.title}</h2>
-          <p className="muted">{minutes(habit.duration_minutes)} · break {Math.min(today.done_count + 1, today.goal)} of {today.goal} today</p>
+          <p className="muted">
+            {minutes(habit.duration_minutes)} ·{' '}
+            {today.workday ? `break ${Math.min(today.done_count + 1, today.goal)} of ${today.goal} today` : 'day off'}
+          </p>
         </div>
       </header>
 

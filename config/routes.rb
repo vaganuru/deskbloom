@@ -10,6 +10,10 @@ Rails.application.routes.draw do
       end
       resources :check_ins, only: %i[index create update]
       resource :report, only: :show
+      resource :test_mode, only: [], controller: :test_mode do
+        post :sample_history
+        delete :today, action: :reset_today
+      end
     end
   end
 
