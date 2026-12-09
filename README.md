@@ -128,6 +128,27 @@ Open the app in development and scroll to **🧪 Test mode** at the bottom of th
 4. **Reset today** clears today's breaks so Pip is a seed again.
 5. **Real time** goes back to the real clock.
 
+## Share it online (Cloudflare Tunnel)
+
+To let testers open the app in their own browser, run it on your computer and share it through a free **Cloudflare quick tunnel**. No Cloudflare account is needed.
+
+1. Install the tunnel tool once: `winget install Cloudflare.cloudflared`
+2. Run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\share.ps1
+   ```
+
+   It builds the React app, starts Rails in **production** mode, opens the tunnel and prints a link like `https://some-words.trycloudflare.com` (also saved in `log/share-url.txt`).
+3. Send the link to your testers. It works while that window stays open. Press **Enter** to stop.
+
+Good to know:
+
+- Each run gives a **new link**. For a permanent address, use a named Cloudflare Tunnel with your own domain.
+- **Test mode stays on** by default so testers can jump between days. Add `-NoTestMode` to hide it.
+- Data is kept in `storage/production.sqlite3` on your computer, separate from development data.
+- The link is https, so browser notifications work for testers too.
+
 ## Tests and coverage
 
 ```bash
