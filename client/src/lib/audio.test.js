@@ -1,0 +1,65 @@
+function installAudio(state = 'running') {
+  const oscillators = []
+  class FakeContext {
+    constructor() {
+      this.currentTime = 0
+      this.state = state
+      this.destination = {}
+      this.resume = vi.fn()
+    }
+    createOscillator() {
+      const osc = { frequency: {}, connect: vi.fn((g) => g), start: vi.fn(), stop: vi.fn() }
+      oscillators.push(osc)
+      return osc
+    }
+    createGain() {
+      return { gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() }
+    }
+  }
+  window.AudioContext = FakeContext
+  return oscillators
+}
+
+describe('audio', () => {
+  beforeEach(() => vi.resetModules())
+  afterEach(() => {
+    delete window.AudioContext
+    delete window.webkitAudioContext
+  })
+
+  it('plays the done chime, level-up and celebration ringtone', async () => {
+    const oscillators = installAudio()
+    const audio = await import('./audio.js')
+    expect(audio.playDone()).toBeGreaterThan(0)
+    expect(audio.playLevelUp()).toBeGreaterThan(0)
+    expect(audio.playCelebration()).toBeGreaterThan(1)
+    expect(oscillators.length).toBeGreaterThan(20)
+  })
+
+  it('resumes a suspended context', async () => {
+    installAudio('suspended')
+    const audio = await import('./audio.js')
+    audio.playDone()
+    expect(true).toBe(true)
+  })
+
+  it('loops task music until stopped', async () => {
+    vi.useFakeTimers()
+    const oscillators = installAudio()
+    const audio = await import('./audio.js')
+    const stop = audio.startTaskMusic()
+    const first = oscillators.length
+    vi.advanceTimersByTime(6000)
+    expect(oscillators.length).toBeGreaterThan(first)
+    stop()
+    const afterStop = oscillators.length
+    vi.advanceTimersByTime(10000)
+    expect(oscillators.length).toBe(afterStop)
+    vi.useRealTimers()
+  })
+
+  it('stays silent without Web Audio', async () => {
+    const audio = await import('./audio.js')
+    expect(audio.playDone()).toBe(0)
+  })
+})

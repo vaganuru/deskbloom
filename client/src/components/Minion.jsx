@@ -1,0 +1,157 @@
+// Pip, the green apple minion. One original SVG character that grows through 6 stages.
+const GREEN = '#7ccf4c'
+const GREEN_DARK = '#4e9a2a'
+const SOIL = '#8b5e3c'
+
+function Face({ cx, cy, scale = 1, mood = 'happy' }) {
+  const eye = 4 * scale
+  const gap = 11 * scale
+  return (
+    <g className="minion-face">
+      <circle cx={cx - gap} cy={cy} r={eye} fill="#2b2b2b" />
+      <circle cx={cx + gap} cy={cy} r={eye} fill="#2b2b2b" />
+      <circle cx={cx - gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
+      <circle cx={cx + gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
+      <ellipse cx={cx - gap - 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
+      <ellipse cx={cx + gap + 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
+      {mood === 'calm' ? (
+        <path d={`M${cx - 5 * scale} ${cy + 9 * scale} h${10 * scale}`} stroke="#2b2b2b" strokeWidth={2 * scale} strokeLinecap="round" />
+      ) : (
+        <path
+          d={`M${cx - 6 * scale} ${cy + 7 * scale} q${6 * scale} ${7 * scale} ${12 * scale} 0`}
+          stroke="#2b2b2b"
+          strokeWidth={2 * scale}
+          fill="none"
+          strokeLinecap="round"
+        />
+      )}
+    </g>
+  )
+}
+
+function Leaf({ x, y, size = 1, flip = false }) {
+  return (
+    <path
+      d={`M${x} ${y} q${(flip ? -1 : 1) * 14 * size} ${-14 * size} ${(flip ? -1 : 1) * 26 * size} ${-6 * size} q${(flip ? 1 : -1) * 10 * size} ${12 * size} ${(flip ? 1 : -1) * 26 * size} ${6 * size}z`}
+      fill={GREEN_DARK}
+    />
+  )
+}
+
+function Apple({ size, mood, arms, crown }) {
+  const cx = 100
+  const cy = 125
+  const r = size
+  return (
+    <g>
+      {arms && (
+        <g className="minion-arms" stroke={GREEN_DARK} strokeWidth="6" strokeLinecap="round" fill="none">
+          <path d={`M${cx - r + 4} ${cy + 4} q-18 -6 -22 -24`} />
+          <path d={`M${cx + r - 4} ${cy + 4} q18 -6 22 -24`} />
+        </g>
+      )}
+      {arms && (
+        <g fill={GREEN_DARK}>
+          <ellipse cx={cx - r * 0.4} cy={cy + r * 0.95} rx="9" ry="5" />
+          <ellipse cx={cx + r * 0.4} cy={cy + r * 0.95} rx="9" ry="5" />
+        </g>
+      )}
+      <path
+        d={`M${cx} ${cy - r * 0.8}
+           C${cx + r * 0.5} ${cy - r * 1.15} ${cx + r * 1.15} ${cy - r * 0.7} ${cx + r} ${cy + r * 0.1}
+           C${cx + r * 0.9} ${cy + r * 0.85} ${cx + r * 0.35} ${cy + r * 1.05} ${cx} ${cy + r * 0.85}
+           C${cx - r * 0.35} ${cy + r * 1.05} ${cx - r * 0.9} ${cy + r * 0.85} ${cx - r} ${cy + r * 0.1}
+           C${cx - r * 1.15} ${cy - r * 0.7} ${cx - r * 0.5} ${cy - r * 1.15} ${cx} ${cy - r * 0.8}z`}
+        fill={GREEN}
+        stroke={GREEN_DARK}
+        strokeWidth="2"
+      />
+      <ellipse cx={cx - r * 0.45} cy={cy - r * 0.35} rx={r * 0.16} ry={r * 0.28} fill="#fff" opacity="0.35" />
+      <path d={`M${cx} ${cy - r * 0.8} q2 -14 8 -20`} stroke="#6b4423" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <Leaf x={cx + 4} y={cy - r * 0.8 - 10} size={r / 45} />
+      {crown && (
+        <g fill="#ffd54a" stroke="#e0a800" strokeWidth="1.5">
+          <path d={`M${cx - 18} ${cy - r * 0.8 - 2} l4 -18 l9 10 l5 -14 l5 14 l9 -10 l4 18z`} />
+        </g>
+      )}
+      <Face cx={cx} cy={cy} scale={r / 40} mood={mood} />
+    </g>
+  )
+}
+
+function Soil() {
+  return <ellipse cx="100" cy="182" rx="60" ry="12" fill={SOIL} opacity="0.85" />
+}
+
+const STAGE_ART = {
+  seed: () => (
+    <g>
+      <Soil />
+      <ellipse cx="100" cy="166" rx="18" ry="14" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
+      <Face cx={100} cy={165} scale={0.5} mood="calm" />
+    </g>
+  ),
+  sprout: () => (
+    <g>
+      <Soil />
+      <path d="M100 160 q-2 -22 2 -38" stroke={GREEN_DARK} strokeWidth="4" fill="none" />
+      <Leaf x={101} y={124} size={0.9} />
+      <Leaf x={101} y={130} size={0.7} flip />
+      <ellipse cx="100" cy="168" rx="18" ry="13" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
+      <Face cx={100} cy={167} scale={0.5} />
+    </g>
+  ),
+  sapling: () => (
+    <g>
+      <Soil />
+      <Apple size={24} mood="happy" />
+    </g>
+  ),
+  blossom: () => (
+    <g>
+      <Soil />
+      <Apple size={30} mood="happy" />
+      <g transform="translate(78 88)">
+        {[0, 72, 144, 216, 288].map((a) => (
+          <ellipse key={a} cx="0" cy="-7" rx="5" ry="7" fill="#ffc7d9" transform={`rotate(${a})`} />
+        ))}
+        <circle r="4" fill="#ffd54a" />
+      </g>
+    </g>
+  ),
+  baby_apple: () => (
+    <g>
+      <Soil />
+      <Apple size={36} mood="happy" arms />
+    </g>
+  ),
+  minion: () => (
+    <g>
+      <Soil />
+      <Apple size={44} mood="happy" arms crown />
+      <g fill="#ffd54a" className="minion-sparkles">
+        <path d="M30 60 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" />
+        <path d="M165 50 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z" />
+        <path d="M170 120 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" />
+      </g>
+    </g>
+  ),
+}
+
+export default function Minion({ stage = 'seed', animation = 'idle', size = 200, label }) {
+  const Art = STAGE_ART[stage] || STAGE_ART.seed
+  return (
+    <svg
+      className={`minion minion--${animation}`}
+      viewBox="0 0 200 200"
+      width={size}
+      height={size}
+      role="img"
+      aria-label={label || `Pip the green apple minion, stage: ${stage}`}
+      data-stage={stage}
+      data-animation={animation}
+    >
+      <Art />
+    </svg>
+  )
+}

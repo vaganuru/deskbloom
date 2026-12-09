@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { DAY_NAMES } from '../lib/constants.js'
+import { askNotificationPermission, notificationPermission } from '../lib/notifications.js'
+
+export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose }) {
+  const { profile, habit } = dashboard
+  const [form, setForm] = useState({ ...profile })
+  const [kind, setKind] = useState(habit.kind)
+  const [duration, setDuration] = useState(habit.duration_minutes)
+  const [permission, setPermission] = useState(notificationPermission())
+  const [confirmReset, setConfirmReset] = useState(false)
+
+  const selected = catalog.habits.find((h) => h.kind === kind)
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const toggleDay = (d) =>
+    setForm({ ...form, workdays: form.workdays.includes(d) ? form.workdays.filter((x) => x !== d) : [...form.workdays, d].sort() })
+
+  async function save(e) {
+    e.preventDefault()
+    const habitChanges = {}
+    if (kind !== habit.kind) habitChanges.kind = kind
+    if (Number(duration) !== habit.duration_minutes) habitChanges.duration_minutes = Number(duration)
+    if (Object.keys(habitChanges).length) await onSaveHabit(habitChanges)
+    await onSaveProfile({ ...form, snooze_minutes: Number(form.snooze_minutes) })
+    onClose()
+  }
+
+  return (
+    <form className="card settings" onSubmit={save} aria-label="Settings">
+      <h2>Settings</h2>
+
+      <fieldset>
+        <legend>Habit</legend>
+        <label className="field">
+          <span>Habit</span>
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value)
+              setDuration(catalog.habits.find((h) => h.kind === e.target.value).default_duration)
+            }}
+          >
+            {catalog.habits.map((h) => (
+              <option key={h.kind} value={h.kind}>{h.emoji} {h.title}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Duration (minutes)</span>
+          <select value={duration} onChange={(e) => setDuration(e.target.value)}>
+            {selected.durations.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your minion keeps growing.</p>}
+      </fieldset>
+
+      <fieldset>
+        <legend>Working time</legend>
+        <div className="row">
+          {DAY_NAMES.map((d, i) => (
+            <button type="button" key={d} aria-pressed={form.workdays.includes(i)} className={`chip ${form.workdays.includes(i) ? 'chip--on' : ''}`} onClick={() => toggleDay(i)}>
+              {d}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <label className="field"><span>Start</span><input type="time" value={form.work_start} onChange={set('work_start')} /></label>
+          <label className="field"><span>End</span><input type="time" value={form.work_end} onChange={set('work_end')} /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Reminders &amp; sound</legend>
+        <div className="row">
+          <label className="field"><span>Daily reminder</span><input type="time" value={form.reminder_time} onChange={set('reminder_time')} /></label>
+          <label className="field"><span>Snooze (minutes)</span><input type="number" min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
+        </div>
+        <label className="check"><input type="checkbox" checked={form.music_enabled} onChange={set('music_enabled')} /> Music while doing the task</label>
+        <p className="muted">
+          Browser notifications: <strong>{permission}</strong>{' '}
+          {permission === 'default' && (
+            <button type="button" className="btn btn--ghost" onClick={async () => setPermission(await askNotificationPermission())}>
+              Allow
+            </button>
+          )}
+          {permission === 'denied' && '(turn them on in your browser’s site settings)'}
+        </p>
+      </fieldset>
+
+      <div className="row">
+        <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn--primary">Save</button>
+      </div>
+
+      <div className="danger">
+        {confirmReset ? (
+          <>
+            <span>This deletes your minion and all check-ins. Sure?</span>
+            <button type="button" className="btn btn--danger" onClick={onReset}>Yes, start over</button>
+            <button type="button" className="btn" onClick={() => setConfirmReset(false)}>No</button>
+          </>
+        ) : (
+          <button type="button" className="btn btn--ghost" onClick={() => setConfirmReset(true)}>Start over</button>
+        )}
+      </div>
+    </form>
+  )
+}

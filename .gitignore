@@ -1,0 +1,21 @@
+# Bundler / Rails
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+/config/master.key
+/.env*
+
+# Test coverage
+/coverage/
+/client/coverage/
+
+# Frontend
+/client/node_modules/
+/public/index.html
+/public/assets/
+
+.DS_Store
