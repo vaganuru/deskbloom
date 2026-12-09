@@ -7,13 +7,13 @@ module Api
       end
 
       # "I did it" (status: done) or "Not today" (status: skipped).
-      # Only on workdays: one "I did it" per reminder until the daily goal, or one "Not today".
+      # Only on workdays: one "I did it" per reminder interval until the daily goal, or one "Not today".
       def create
         status = params.require(:status)
         error = check_in_blocker(status)
         return render json: { errors: [ error ] }, status: :unprocessable_content if error
 
-        result = CheckInRecorder.new(current_habit, today: today, goal: current_profile.daily_goal).call(status: status, note: params[:note])
+        result = CheckInRecorder.new(current_habit, today: today, goal: current_profile.daily_goal, at: now).call(status: status, note: params[:note])
         if result.success?
           render json: dashboard_json.merge(
             check_in: result.check_in,
@@ -42,9 +42,11 @@ module Api
 
         todays = current_profile.check_ins.where(on_date: today)
         return "You're resting today. See you on your next workday!" if todays.skipped.exists?
-        return unless status == "done" && todays.done.count >= current_profile.daily_goal
+        return unless status == "done"
+        return "Pip is fully grown for today. See you on your next workday!" if todays.done.count >= current_profile.daily_goal
 
-        "Pip is fully grown for today. See you on your next workday!"
+        opens = current_profile.next_break_at(today, now)
+        "Pip is still growing from your last break. Your next break opens at #{opens.in_time_zone.strftime("%H:%M")}." if opens
       end
     end
   end

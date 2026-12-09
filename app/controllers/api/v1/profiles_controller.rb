@@ -42,8 +42,10 @@ module Api
       def profile_params
         permitted = params.fetch(:profile, {}).permit(:name, :companion_name, :work_start, :work_end, :snooze_minutes,
                                                       :music_enabled, :sounds_enabled, :reminder_interval_minutes,
-                                                      :remind_after_meetings, :meeting_buffer_minutes, workdays: [])
+                                                      :remind_after_meetings, :meeting_buffer_minutes, :test_wait_minutes,
+                                                      workdays: [])
         permitted[:workdays] = permitted[:workdays].join(",") if permitted[:workdays].is_a?(Array)
+        permitted.delete(:test_wait_minutes) unless TestMode.enabled?
         permitted
       end
     end

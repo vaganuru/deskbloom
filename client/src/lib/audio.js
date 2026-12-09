@@ -40,6 +40,9 @@ function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18 } = {}) {
 export const playGrow = () => play([['E6', 0.6], ['G6', 1.4]], { type: 'sine', volume: 0.12, beat: 0.12 })
 
 
+// A soft two-note "ding" when the next break opens.
+export const playChime = () => play([['C6', 1], ['G5', 2]], { type: 'sine', volume: 0.14, beat: 0.2 })
+
 // Level-up track (DISCO-45).
 export const playLevelUp = () => play([['G5'], ['C6'], ['E6'], [null], ['C6'], ['E6'], ['G6', 3]], { type: 'square', volume: 0.08 })
 

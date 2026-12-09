@@ -24,6 +24,33 @@ describe('TaskCard', () => {
     expect(p.onSkip).toHaveBeenCalled()
   })
 
+  it('keeps "I did it" visible but locked until the next break opens', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 9, 10, 0, 0))
+    const d = dashboard()
+    const p = setup({ today: { ...d.today, done_count: 1, next_break_at: new Date(2026, 11, 9, 10, 1, 0).toISOString() } })
+    expect(screen.getByText('✅ I did it')).toBeDisabled()
+    expect(screen.getByText('⏰ Snooze')).toBeDisabled()
+    expect(screen.getByText('🙅 Not today')).toBeEnabled()
+    expect(screen.getByRole('status')).toHaveTextContent(/next break opens at 10:01.*\(in 1:00\)/)
+
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('status')).toHaveTextContent('(in 0:59)')
+    fireEvent.click(screen.getByText('✅ I did it'))
+    expect(p.onDone).not.toHaveBeenCalled()
+
+    for (let i = 0; i < 59; i++) act(() => vi.advanceTimersByTime(1000))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByText('✅ I did it')).toBeEnabled()
+    vi.useRealTimers()
+  })
+
+  it('is open when the next break time has already passed', () => {
+    const d = dashboard()
+    setup({ today: { ...d.today, done_count: 1, next_break_at: new Date(Date.now() - 1000).toISOString() } })
+    expect(screen.getByText('✅ I did it')).toBeEnabled()
+  })
+
   it('runs a countdown timer', () => {
     vi.useFakeTimers()
     setup()

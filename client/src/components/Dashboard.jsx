@@ -8,7 +8,7 @@ import WeekStrip from './WeekStrip.jsx'
 import Settings from './Settings.jsx'
 import Reports from './Reports.jsx'
 import { api } from '../lib/api.js'
-import { playCelebration, playGrow, playLevelUp } from '../lib/audio.js'
+import { playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
 import { dayLabel, nextWorkdayAt } from '../lib/time.js'
 import { isSimulated, now } from '../lib/clock.js'
@@ -49,10 +49,12 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   }
   useEffect(() => () => clearTimeout(animTimer.current), [])
 
+  // A nudge in the app, a browser notification, and a soft "ding" unless sounds are muted.
   function remind() {
     setNudge(true)
     animate('nudge')
-    showNotification(`${companion} says: time for a little break!`, remindText)
+    if (sounds) playChime()
+    showNotification(`It's time to ${habit.title.toLowerCase()}!`, remindText, { silent: !sounds })
   }
 
   // "Remind me on my next workday" after a skipped day.
@@ -90,10 +92,22 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   }, [afterMeetings, calendarConnected])
 
   // Every 45/60/90 minutes during working hours, until today's minion is fully grown (DISCO-22).
-  const schedule = dayOpen ? reminderSchedule(profile, now(), meetings) : []
+  // After an "I did it", the next reminder comes when the next break opens, not before.
+  const nextBreakAt = today.next_break_at ? new Date(today.next_break_at) : null
+  const schedule = dayOpen ? reminderSchedule(profile, now(), meetings, nextBreakAt) : []
   const scheduleKey = schedule.map((d) => d.getTime()).join(',')
   useEffect(() => {
-    const cancels = schedule.map((when) => scheduleAt(when, remind, now().getTime()))
+    const cancels = schedule.map((when) =>
+      scheduleAt(
+        when,
+        () => {
+          remind()
+          // The next break just opened: refresh so "I did it" unlocks.
+          if (nextBreakAt && when.getTime() === nextBreakAt.getTime()) api.dashboard().then(onChange, () => {})
+        },
+        now().getTime(),
+      ),
+    )
     return () => cancels.forEach((cancel) => cancel())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduleKey])
@@ -282,7 +296,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
       <WeekStrip history={history} />
 
-      {catalog.test_mode && <TestPanel workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} />}
+      {catalog.test_mode && <TestPanel profile={profile} workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} />}
 
       {celebrate && (
         <Celebration companionName={companion} minionsGrown={habit.minions_grown} onClose={() => setCelebrate(false)} />

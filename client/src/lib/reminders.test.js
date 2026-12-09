@@ -21,6 +21,11 @@ describe('reminderSchedule', () => {
     expect(reminderSchedule(base, wed(17))).toEqual([])
   })
 
+  it('after a break, starts from when the next break opens', () => {
+    expect(hhmm(reminderSchedule(base, wed(10, 5), [], wed(10, 50)))).toEqual(['10:50', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'])
+    expect(hhmm(reminderSchedule(base, wed(10, 5), [], wed(11, 0)))).toEqual(['11:00', '12:00', '13:00', '14:00', '15:00', '16:00'])
+  })
+
   it('adds a nudge after each meeting when switched on', () => {
     const profile = { ...base, remind_after_meetings: true, meeting_buffer_minutes: 5 }
     const meetings = [{ end: wed(11, 25) }, { end: wed(18) }, { end: wed(10, 55) }]

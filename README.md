@@ -18,6 +18,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown minion. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again later) · **Not today** (Pip gives you a hug and rests until your next workday). |
+| ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The server enforces the same rule. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
@@ -27,7 +28,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 📅 **Your week** | A 7-day strip: fully grown days, days with some breaks, rest days. No streaks and no guilt. |
 | 🌬️ **Five screen-friendly habits** | Drink water, Stretch (step by step), Short walk, Rest your eyes, and **Deep breathing** (a 1-minute calming breath for long screen days, counted under "mind" in the reports). |
 | ⚙️ **Settings** | Habit cards with tick boxes, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
-| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, add 30 days of sample history for the reports, or reset today. On in development; in production only with `ENABLE_TEST_MODE=1`. |
+| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, shorten the wait between breaks to 1, 2 or 5 minutes, add 30 days of sample history for the reports, or reset today. On in development; in production only with `ENABLE_TEST_MODE=1`. |
 | 🔒 **No account needed** | Onboarding creates an anonymous profile. The browser keeps a random device token in `localStorage`. No email, no password. |
 | ♿ **Accessible** | ARIA roles and labels, keyboard-friendly buttons, and `prefers-reduced-motion` support. |
 
@@ -127,6 +128,7 @@ Open the app in development and scroll to **🧪 Test mode** at the bottom of th
 3. **Add 30 days of sample history** to see full weekly and monthly reports.
 4. **Reset today** clears today's breaks so Pip is a seed again.
 5. **Real time** goes back to the real clock.
+6. **Wait between breaks: 1 min / 2 min / 5 min** makes the next break open quickly after **I did it**, so you can see the locked button, the countdown and the "It's time to …" alert without waiting 45 minutes. The number of breaks in a day stays the same. **Real** goes back to your reminder interval.
 
 ## Share it online (Cloudflare Tunnel)
 
@@ -152,14 +154,14 @@ Good to know:
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 106 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 129 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 113 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 137 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 106 | 99.5% | 98% |
-| React (Vitest + V8) | 129 | 99.8% | 98% |
+| Rails (RSpec + SimpleCov) | 113 | 99.5% | 98% |
+| React (Vitest + V8) | 137 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

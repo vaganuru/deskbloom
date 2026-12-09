@@ -111,6 +111,7 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 
 .task__steps { margin: 6px 0; padding-left: 1.3em; line-height: 1.7; }
 .task__tip { font-size: 0.95rem; color: #8a5a00; background: #fff6d8; border-radius: 10px; padding: 6px 10px; display: inline-block; }
+.task__wait { background: #eef7e8; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
 .calendar-prompt { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 
 .reports { display: grid; gap: 16px; }

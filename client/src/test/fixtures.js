@@ -21,12 +21,12 @@ export const SLOTS_60 = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '
 export const dashboard = (over = {}) => ({
   profile: {
     name: 'Tester 1', companion_name: 'Pip', work_start: '09:00', work_end: '17:00', workdays: [1, 2, 3, 4, 5],
-    reminder_interval_minutes: 60, reminder_slots: SLOTS_60, daily_goal: 7, remind_after_meetings: false,
+    reminder_interval_minutes: 60, break_wait_minutes: 60, test_wait_minutes: null, reminder_slots: SLOTS_60, daily_goal: 7, remind_after_meetings: false,
     meeting_buffer_minutes: 5, snooze_minutes: 15, music_enabled: true, sounds_enabled: true,
   },
   habit: { id: 1, kind: 'water', title: 'Drink water', emoji: '💧', instruction: 'Drink a glass of water.', steps: [], tip: null, duration_minutes: 1, minions_grown: 0, remind_at: null },
   minion: minion(),
-  today: { date: '2026-12-09', workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: false },
+  today: { date: '2026-12-09', workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: false, next_break_at: null },
   history: { days_done: 1, total_done: 12, days },
   ...over,
 })

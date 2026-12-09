@@ -17,7 +17,7 @@ RSpec.describe "Check-ins API" do
   end
 
   it "celebrates when every reminder of the day is done" do
-    create_list(:check_in, profile.daily_goal - 1, habit: habit, on_date: Date.new(2026, 12, 9))
+    create_list(:check_in, profile.daily_goal - 1, habit: habit, on_date: Date.new(2026, 12, 9), created_at: 2.hours.ago)
     post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
     expect(json).to include("reached_max" => true)
     expect(json["minion"]["max"]).to be true
@@ -76,7 +76,10 @@ RSpec.describe "Check-ins API" do
   end
 
   it "grows with every reminder, then rests after 'Not today'" do
-    3.times { post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json }
+    3.times do
+      post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+      travel 1.hour
+    end
     expect(json["today"]).to include("done_count" => 3, "goal" => 7, "checked_in" => true, "complete" => false)
     expect(json["minion"]["stage"]).to eq("sapling")
 
@@ -86,6 +89,49 @@ RSpec.describe "Check-ins API" do
     post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
     expect(response).to have_http_status(:unprocessable_content)
     expect(json["errors"].first).to match(/resting today/)
+  end
+
+  it "keeps the next break closed until the reminder interval has passed" do
+    profile.update!(reminder_interval_minutes: 45)
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(json["today"]["next_break_at"]).to eq("2026-12-09T12:45:00Z")
+
+    travel 44.minutes
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json["errors"].first).to eq("Pip is still growing from your last break. Your next break opens at 12:45.")
+
+    travel 1.minute
+    get "/api/v1/profile", headers: headers
+    expect(json["today"]["next_break_at"]).to be_nil
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(json["today"]["done_count"]).to eq(2)
+  end
+
+  it "times the wait from the pretend clock in test mode" do
+    pretend = { "X-Test-Time" => "2026-12-09T15:00:00Z" }
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers.merge(pretend), as: :json
+    expect(json["today"]["next_break_at"]).to eq("2026-12-09T16:00:00Z")
+  end
+
+  it "lets testers shorten the wait to a minute in test mode" do
+    profile.update!(test_wait_minutes: 1)
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(json["today"]["next_break_at"]).to eq("2026-12-09T12:01:00Z")
+    expect(json["profile"]).to include("break_wait_minutes" => 1, "test_wait_minutes" => 1)
+
+    travel 1.minute
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:created)
+  end
+
+  it "ignores the short test wait when test mode is off" do
+    profile.update!(test_wait_minutes: 1)
+    allow(TestMode).to receive(:enabled?).and_return(false)
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(json["today"]["next_break_at"]).to eq("2026-12-09T13:00:00Z")
+    expect(json["profile"]["test_wait_minutes"]).to be_nil
   end
 
   it "is closed on days off" do

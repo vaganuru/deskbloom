@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { startTaskMusic } from '../lib/audio.js'
 import { formatClock } from '../lib/time.js'
+import { now } from '../lib/clock.js'
+
+const clockTime = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 const minutes = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`
 
@@ -25,10 +28,23 @@ function Instructions({ habit }) {
 
 // One clear task at a time (DISCO-37) with the three one-click answers (DISCO-28).
 // One break per reminder: each "I did it" grows today's minion until it is fully grown.
+// After a break, "I did it" stays visible but locked until the next break opens.
 export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
+  const [, setTick] = useState(0)
   const stopMusic = useRef(null)
+
+  const opensAt = today.next_break_at ? new Date(today.next_break_at) : null
+  const waitMs = opensAt ? opensAt.getTime() - now().getTime() : 0
+  const locked = waitMs > 0
+
+  // Re-render every second while locked, so the countdown moves and the button unlocks on time.
+  useEffect(() => {
+    if (!locked) return undefined
+    const id = setTimeout(() => setTick((t) => t + 1), Math.min(waitMs, 1000))
+    return () => clearTimeout(id)
+  })
 
   useEffect(() => {
     if (secondsLeft === null || secondsLeft <= 0) return undefined
@@ -102,9 +118,16 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
             )}
           </div>
 
+          {locked && (
+            <p className="task__wait" role="status">
+              ⏳ Nice work! Pip is growing. Your next break opens at {clockTime(opensAt)}{' '}
+              <span className="muted">(in {formatClock(Math.ceil(waitMs / 1000))})</span>
+            </p>
+          )}
+
           <div className="task__actions">
-            <button className="btn btn--primary btn--big" onClick={done} disabled={busy}>✅ I did it</button>
-            <button className="btn" onClick={onSnooze} disabled={busy}>⏰ Snooze</button>
+            <button className="btn btn--primary btn--big" onClick={done} disabled={busy || locked}>✅ I did it</button>
+            <button className="btn" onClick={onSnooze} disabled={busy || locked}>⏰ Snooze</button>
             <button className="btn" onClick={onSkip} disabled={busy}>🙅 Not today</button>
           </div>
         </>

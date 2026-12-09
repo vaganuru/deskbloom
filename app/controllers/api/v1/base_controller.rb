@@ -39,7 +39,8 @@ module Api
             complete: done >= goal,
             checked_in: current_profile.checked_in_on?(today),
             habit_locked: habit.present? && habit.picked_on?(today),
-            skipped: todays.skipped.exists?
+            skipped: todays.skipped.exists?,
+            next_break_at: current_profile.next_break_at(today, now)&.iso8601
           },
           history: history.summary
         }

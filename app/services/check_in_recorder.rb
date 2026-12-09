@@ -5,8 +5,9 @@ class CheckInRecorder
     def success? = check_in.persisted?
   end
 
-  def initialize(habit, today:, goal:)
+  def initialize(habit, today:, goal:, at: Time.current)
     @habit = habit
+    @at = at
     @today = today
     @goal = goal
   end
@@ -17,7 +18,7 @@ class CheckInRecorder
 
     Habit.transaction do
       duration = status == "done" ? @habit.duration_minutes : 0
-      check_in = @habit.check_ins.create(status: status, note: note, on_date: @today, duration_minutes: duration)
+      check_in = @habit.check_ins.create(status: status, note: note, on_date: @today, duration_minutes: duration, created_at: @at)
       if check_in.persisted? && status == "done"
         @habit.update!(remind_at: nil)
         @habit.increment!(:minions_grown) if minion.max? && !before.max?

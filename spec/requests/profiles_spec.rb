@@ -83,6 +83,21 @@ RSpec.describe "Profiles API" do
       expect(json["profile"]).to include("music_enabled" => false, "snooze_minutes" => 30)
     end
 
+    it "sets and clears the quick test wait in test mode" do
+      patch "/api/v1/profile", params: { profile: { test_wait_minutes: 2 } }, headers: auth_headers(profile), as: :json
+      expect(json["profile"]).to include("test_wait_minutes" => 2, "break_wait_minutes" => 2)
+      patch "/api/v1/profile", params: { profile: { test_wait_minutes: nil } }, headers: auth_headers(profile), as: :json
+      expect(json["profile"]).to include("test_wait_minutes" => nil, "break_wait_minutes" => 60)
+      patch "/api/v1/profile", params: { profile: { test_wait_minutes: 7 } }, headers: auth_headers(profile), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "does not accept a test wait when test mode is off" do
+      allow(TestMode).to receive(:enabled?).and_return(false)
+      patch "/api/v1/profile", params: { profile: { test_wait_minutes: 1 } }, headers: auth_headers(profile), as: :json
+      expect(profile.reload.test_wait_minutes).to be_nil
+    end
+
     it "returns errors for invalid settings" do
       patch "/api/v1/profile", params: { profile: { snooze_minutes: 0 } }, headers: auth_headers(profile), as: :json
       expect(response).to have_http_status(:unprocessable_content)

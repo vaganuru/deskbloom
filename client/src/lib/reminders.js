@@ -15,7 +15,8 @@ export function reminderSlots(workStart, workEnd, interval) {
 
 // Today's reminder times (Dates) still ahead of `now`: the regular slots, plus a nudge
 // after each meeting when that's switched on. Workdays and working hours only.
-export function reminderSchedule(profile, now = new Date(), meetings = []) {
+// `nextBreakAt`: after an "I did it", nothing before the next break opens, and a reminder right then.
+export function reminderSchedule(profile, now = new Date(), meetings = [], nextBreakAt = null) {
   if (!profile.workdays.includes(now.getDay())) return []
   const start = atTime(profile.work_start, now)
   const end = atTime(profile.work_end, now)
@@ -24,9 +25,11 @@ export function reminderSchedule(profile, now = new Date(), meetings = []) {
     meetings.forEach((m) => times.push(new Date(m.end.getTime() + profile.meeting_buffer_minutes * 60_000)))
   }
 
+  if (nextBreakAt) times.push(new Date(nextBreakAt))
+
   const seen = new Set()
   return times
-    .filter((t) => t > now && t >= start && t < end)
+    .filter((t) => t > now && t >= start && t < end && (!nextBreakAt || t >= nextBreakAt))
     .sort((a, b) => a - b)
     .filter((t) => !seen.has(t.getTime()) && seen.add(t.getTime()))
 }

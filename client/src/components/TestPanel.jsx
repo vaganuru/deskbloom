@@ -18,7 +18,9 @@ function nextDayOff(workdays, from) {
 
 // Tools for testers: pretend it's another day or time, add sample history for the
 // reports, or clear today's breaks to try the same day again.
-export default function TestPanel({ workStart, workdays, onChange }) {
+export const TEST_WAITS = [1, 2, 5]
+
+export default function TestPanel({ profile, workStart, workdays, onChange }) {
   const [open, setOpen] = useState(isSimulated())
   const [value, setValue] = useState(toInputValue(now()))
   const [message, setMessage] = useState(null)
@@ -109,6 +111,39 @@ export default function TestPanel({ workStart, workdays, onChange }) {
             >
               Reset today
             </button>
+          </div>
+
+          <div className="row" role="group" aria-label="Wait between breaks">
+            <span>Wait between breaks:</span>
+            <button
+              className={`chip ${profile.test_wait_minutes ? "" : "chip--on"}`}
+              aria-pressed={!profile.test_wait_minutes}
+              disabled={busy}
+              onClick={() =>
+                act(async () => {
+                  onChange(await api.updateProfile({ test_wait_minutes: null }))
+                  return `Back to the real wait: ${profile.reminder_interval_minutes} minutes between breaks.`
+                })
+              }
+            >
+              Real ({profile.reminder_interval_minutes} min)
+            </button>
+            {TEST_WAITS.map((m) => (
+              <button
+                key={m}
+                className={`chip ${profile.test_wait_minutes === m ? "chip--on" : ""}`}
+                aria-pressed={profile.test_wait_minutes === m}
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    onChange(await api.updateProfile({ test_wait_minutes: m }))
+                    return `Quick test: the next break opens ${m} ${m === 1 ? 'minute' : 'minutes'} after "I did it".`
+                  })
+                }
+              >
+                {m} min
+              </button>
+            ))}
           </div>
 
           {message && <p className="success" role="status">{message}</p>}

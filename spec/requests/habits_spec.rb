@@ -54,7 +54,7 @@ RSpec.describe "Habits API" do
     end
 
     it "allows switching habit after today's breaks and keeps today's growth" do
-      create_list(:check_in, 3, habit: habit, on_date: Date.new(2026, 12, 9))
+      create_list(:check_in, 3, habit: habit, on_date: Date.new(2026, 12, 9), created_at: 2.hours.ago)
       patch "/api/v1/habit", params: { habit: { kind: "walk" } }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
       expect(json["habit"]["kind"]).to eq("walk")

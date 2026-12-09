@@ -5,11 +5,11 @@ import { catalog, dashboard, minion, report } from '../test/fixtures.js'
 vi.mock('../lib/api.js', () => ({
   api: {
     checkIn: vi.fn(), addNote: vi.fn(), remindAt: vi.fn(), cancelReminder: vi.fn(),
-    updateProfile: vi.fn(), updateHabit: vi.fn(), report: vi.fn(),
+    updateProfile: vi.fn(), updateHabit: vi.fn(), report: vi.fn(), dashboard: vi.fn(),
   },
 }))
 vi.mock('../lib/audio.js', () => ({
-  playGrow: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
+  playGrow: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), playChime: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
 vi.mock('../lib/googleCalendar.js', () => ({
   calendarConfigured: vi.fn(() => true),
@@ -25,7 +25,7 @@ vi.mock('../lib/notifications.js', () => ({
 }))
 
 import { api } from '../lib/api.js'
-import { playCelebration, playGrow, playLevelUp } from '../lib/audio.js'
+import { playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
@@ -200,7 +200,7 @@ describe('Dashboard', () => {
     expect(screen.getByText(/Reminder set for/)).toBeInTheDocument()
     const call = scheduleAt.mock.calls.find(([when]) => when.toISOString() === d.habit.remind_at)
     await act(async () => call[1]())
-    expect(showNotification).toHaveBeenCalledWith(expect.stringContaining('Pip'), expect.stringContaining('drink water'))
+    expect(showNotification).toHaveBeenCalledWith('It\x27s time to drink water!', expect.stringContaining('drink water'), { silent: false })
     expect(api.cancelReminder).toHaveBeenCalled()
     expect(onChange).toHaveBeenCalled()
   })
@@ -229,6 +229,33 @@ describe('Dashboard', () => {
     it('stops reminding after "Not today"', () => {
       setup(dashboard({ today: { workday: true, done_count: 0, goal: 7, complete: false, skipped: true, checked_in: true } }))
       expect(scheduleAt).not.toHaveBeenCalled()
+    })
+
+    it('after "I did it", reminds only when the next break opens, with a ding, and unlocks', async () => {
+      vi.setSystemTime(new Date(2026, 11, 9, 10, 0))
+      const d = dashboard()
+      d.today = { ...d.today, done_count: 1, next_break_at: new Date(2026, 11, 9, 10, 2).toISOString() }
+      api.dashboard.mockResolvedValue(dashboard())
+      const { onChange } = setup(d)
+      expect(screen.getByRole('note')).toHaveTextContent('next at 10:02')
+      expect(scheduleAt.mock.calls.map(([t]) => `${t.getHours()}:${t.getMinutes()}`)).toEqual(['10:2', '11:0', '12:0', '13:0', '14:0', '15:0', '16:0'])
+
+      act(() => scheduleAt.mock.calls[0][1]())
+      expect(screen.getByRole('alert')).toHaveTextContent(/Time for drink water/)
+      expect(playChime).toHaveBeenCalled()
+      expect(showNotification).toHaveBeenCalledWith("It's time to drink water!", expect.any(String), { silent: false })
+      await waitFor(() => expect(onChange).toHaveBeenCalled())
+
+      api.dashboard.mockClear()
+      act(() => scheduleAt.mock.calls[1][1]())
+      expect(api.dashboard).not.toHaveBeenCalled()
+    })
+
+    it('reminds silently when sounds are muted', () => {
+      setup(withProfile({ sounds_enabled: false }))
+      act(() => scheduleAt.mock.calls[0][1]())
+      expect(playChime).not.toHaveBeenCalled()
+      expect(showNotification).toHaveBeenCalledWith("It's time to drink water!", expect.any(String), { silent: true })
     })
 
     it('says when no reminders are left today', () => {

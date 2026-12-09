@@ -44,6 +44,12 @@ describe('notifications', () => {
     expect(created[0].close).toHaveBeenCalled()
   })
 
+  it('can show a silent notification', () => {
+    const { created } = installNotification('granted')
+    showNotification('Time to stretch', 'Roll your shoulders', { silent: true })
+    expect(created[0].options.silent).toBe(true)
+  })
+
   it('does nothing when denied', () => {
     installNotification('denied')
     expect(showNotification('x', 'y')).toBeNull()

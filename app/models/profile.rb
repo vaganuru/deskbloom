@@ -2,6 +2,8 @@ class Profile < ApplicationRecord
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
   # Remote workers get a nudge every 45, 60 or 90 minutes during working hours.
   REMINDER_INTERVALS = [ 45, 60, 90 ].freeze
+  # Test mode only: shorter waits between breaks for quick testing.
+  TEST_WAITS = [ 1, 2, 5 ].freeze
 
   has_many :habits, dependent: :destroy
   has_many :check_ins, through: :habits
@@ -13,6 +15,7 @@ class Profile < ApplicationRecord
   validates :work_start, :work_end, format: { with: TIME_FORMAT, message: "must look like 09:00" }
   validates :snooze_minutes, numericality: { only_integer: true, in: 1..240 }
   validates :reminder_interval_minutes, inclusion: { in: REMINDER_INTERVALS, message: "must be 45, 60 or 90 minutes" }
+  validates :test_wait_minutes, inclusion: { in: TEST_WAITS, message: "must be 1, 2 or 5 minutes" }, allow_nil: true
   validates :meeting_buffer_minutes, numericality: { only_integer: true, in: 0..60 }
   validate :work_end_after_start
   validate :workdays_are_valid
@@ -44,6 +47,21 @@ class Profile < ApplicationRecord
     reminder_slots.size
   end
 
+  # Minutes between two breaks: the reminder interval, or the tester's short wait in test mode.
+  def break_wait_minutes
+    TestMode.enabled? && test_wait_minutes ? test_wait_minutes : reminder_interval_minutes
+  end
+
+  # One break per reminder interval: after an "I did it", the next one opens
+  # break_wait_minutes later. Returns nil when a break is open now.
+  def next_break_at(date, now)
+    last = check_ins.done.where(on_date: date).maximum(:created_at)
+    return unless last
+
+    opens = last + break_wait_minutes.minutes
+    opens if opens > now
+  end
+
   def checked_in_on?(date)
     check_ins.exists?(on_date: date)
   end
@@ -56,6 +74,8 @@ class Profile < ApplicationRecord
       work_end: work_end,
       workdays: workday_numbers,
       reminder_interval_minutes: reminder_interval_minutes,
+      break_wait_minutes: break_wait_minutes,
+      test_wait_minutes: TestMode.enabled? ? test_wait_minutes : nil,
       reminder_slots: reminder_slots,
       daily_goal: daily_goal,
       remind_after_meetings: remind_after_meetings,

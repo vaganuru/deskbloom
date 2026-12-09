@@ -33,6 +33,7 @@ describe('audio', () => {
     expect(audio.playGrow()).toBeGreaterThan(0)
     expect(audio.playLevelUp()).toBeGreaterThan(0)
     expect(audio.playCelebration()).toBeGreaterThan(1)
+    expect(audio.playChime()).toBeGreaterThan(0)
     expect(oscillators.length).toBeGreaterThan(20)
   })
 

@@ -13,6 +13,12 @@ RSpec.describe CheckInRecorder do
     expect(result.check_in.on_date).to eq(today)
   end
 
+  it "stamps the check-in with the given time, so test mode can pretend" do
+    at = Time.utc(2026, 12, 9, 10, 30)
+    result = described_class.new(habit, today: today, goal: 3, at: at).call(status: "done")
+    expect(result.check_in.created_at).to eq(at)
+  end
+
   it "does not grow the minion on a skipped day" do
     result = recorder.call(status: "skipped", note: "Too many meetings")
     expect(result).to be_success

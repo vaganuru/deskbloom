@@ -3,12 +3,12 @@ import TestPanel from './TestPanel.jsx'
 import { dashboard } from '../test/fixtures.js'
 import { isSimulated, now, setSimulatedTime } from '../lib/clock.js'
 
-vi.mock('../lib/api.js', () => ({ api: { dashboard: vi.fn(), sampleHistory: vi.fn(), resetToday: vi.fn() } }))
+vi.mock('../lib/api.js', () => ({ api: { dashboard: vi.fn(), sampleHistory: vi.fn(), resetToday: vi.fn(), updateProfile: vi.fn() } }))
 import { api } from '../lib/api.js'
 
 function setup(props = {}) {
   const onChange = vi.fn()
-  render(<TestPanel workStart="09:00" workdays={[1, 2, 3, 4, 5]} onChange={onChange} {...props} />)
+  render(<TestPanel profile={dashboard().profile} workStart="09:00" workdays={[1, 2, 3, 4, 5]} onChange={onChange} {...props} />)
   return onChange
 }
 
@@ -40,6 +40,36 @@ describe('TestPanel', () => {
     expect(now().getHours()).toBe(14)
     expect(isSimulated()).toBe(true)
     expect(onChange).toHaveBeenCalled()
+  })
+
+  it('shortens the wait between breaks for quick testing, and goes back to the real wait', async () => {
+    const quick = dashboard()
+    quick.profile.test_wait_minutes = 1
+    api.updateProfile.mockResolvedValue(quick)
+    const onChange = setup()
+    fireEvent.click(screen.getByText(/Test mode/))
+    expect(screen.getByText('Real (60 min)')).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByText('1 min'))
+    expect(await screen.findByRole('status')).toHaveTextContent('next break opens 1 minute after')
+    expect(api.updateProfile).toHaveBeenCalledWith({ test_wait_minutes: 1 })
+    expect(onChange).toHaveBeenCalledWith(quick)
+
+    fireEvent.click(screen.getByText('2 min'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2 minutes after'))
+
+    fireEvent.click(screen.getByText('Real (60 min)'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Back to the real wait: 60 minutes'))
+    expect(api.updateProfile).toHaveBeenLastCalledWith({ test_wait_minutes: null })
+  })
+
+  it('marks the chosen quick wait', () => {
+    const d = dashboard()
+    d.profile.test_wait_minutes = 5
+    setup({ profile: d.profile })
+    fireEvent.click(screen.getByText(/Test mode/))
+    expect(screen.getByText('5 min')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Real (60 min)')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('moves one hour on, to the next workday, to a day off, and back to real time', async () => {
