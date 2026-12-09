@@ -33,15 +33,37 @@ RSpec.describe "Habits API" do
       expect(habit.check_ins.count).to eq(1)
     end
 
-    it "keeps one habit per day: no switching after today's check-in" do
-      create(:check_in, habit: habit, on_date: Date.new(2026, 12, 9))
+    it "keeps a habit for the day it was picked, then allows a change the next day" do
+      habit.update!(selected_on: Date.new(2026, 12, 9))
       patch "/api/v1/habit", params: { habit: { kind: "walk" } }, headers: headers, as: :json
       expect(response).to have_http_status(:unprocessable_content)
-      expect(json["errors"].first).to match(/next workday/)
-      expect(habit.reload).to be_active
+      expect(json["errors"].first).to eq("You picked Drink water today. You can change your habit tomorrow.")
+
+      get "/api/v1/profile", headers: headers
+      expect(json["today"]["habit_locked"]).to be true
 
       patch "/api/v1/habit", params: { habit: { duration_minutes: 2 } }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok) # duration can still change
+
+      travel_to(Time.utc(2026, 12, 10, 12))
+      patch "/api/v1/habit", params: { habit: { kind: "walk" } }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
+      expect(json["habit"]["kind"]).to eq("walk")
+      expect(json["today"]["habit_locked"]).to be true # the new habit is now fixed for today
+      expect(profile.active_habit.selected_on).to eq(Date.new(2026, 12, 10))
+    end
+
+    it "allows switching habit after today's breaks and keeps today's growth" do
+      create_list(:check_in, 3, habit: habit, on_date: Date.new(2026, 12, 9))
+      patch "/api/v1/habit", params: { habit: { kind: "walk" } }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json["habit"]["kind"]).to eq("walk")
+      expect(json["today"]["done_count"]).to eq(3)
+      expect(json["minion"]["stage"]).to eq("sapling")
+
+      post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+      expect(json["today"]["done_count"]).to eq(4)
+      expect(json["minion"]["stage"]).to eq("blossom")
     end
 
     it "rejects switching to an unknown habit" do

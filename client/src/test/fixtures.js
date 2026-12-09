@@ -26,7 +26,7 @@ export const dashboard = (over = {}) => ({
   },
   habit: { id: 1, kind: 'water', title: 'Drink water', emoji: '💧', instruction: 'Drink a glass of water.', steps: [], tip: null, duration_minutes: 1, minions_grown: 0, remind_at: null },
   minion: minion(),
-  today: { date: '2026-12-09', workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false },
+  today: { date: '2026-12-09', workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: false },
   history: { days_done: 1, total_done: 12, days },
   ...over,
 })

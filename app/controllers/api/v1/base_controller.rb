@@ -24,7 +24,7 @@ module Api
       def dashboard_json
         habit = current_profile.active_habit
         history = WeekHistory.new(current_profile, habit, today: today)
-        todays = habit ? habit.check_ins.where(on_date: today) : CheckIn.none
+        todays = habit ? current_profile.check_ins.where(on_date: today) : CheckIn.none
         done = todays.done.count
         goal = current_profile.daily_goal
         {
@@ -38,6 +38,7 @@ module Api
             goal: goal,
             complete: done >= goal,
             checked_in: current_profile.checked_in_on?(today),
+            habit_locked: habit.present? && habit.picked_on?(today),
             skipped: todays.skipped.exists?
           },
           history: history.summary

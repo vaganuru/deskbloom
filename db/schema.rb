@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000007) do
   create_table "check_ins", force: :cascade do |t|
     t.integer "habit_id", null: false
     t.date "on_date", null: false
@@ -32,6 +32,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000006) do
     t.datetime "remind_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "selected_on"
     t.index ["profile_id", "active"], name: "index_habits_on_profile_id_and_active"
     t.index ["profile_id"], name: "index_habits_on_profile_id"
   end

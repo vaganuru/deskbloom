@@ -20,7 +20,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again later) · **Not today** (Pip gives you a hug and rests until your next workday). |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
-| 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: you can switch habits only before your first check-in of the day. |
+| 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
 | 📝 **Reflection note** | Optional: write down why you skipped, so you can see what gets in your way. |
 | ⏱️ **Task timer + music** | Clear instructions (step by step for stretching), a countdown timer for your chosen duration, and optional calm music. |
 | 🎵 **Generated sounds** | All music and sounds are made live with the **Web Audio API**: no audio files and no licence questions. |
@@ -131,14 +131,14 @@ Open the app in development and scroll to **🧪 Test mode** at the bottom of th
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 105 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 128 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 106 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 129 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 105 | 99.5% | 98% |
-| React (Vitest + V8) | 128 | 99.8% | 98% |
+| Rails (RSpec + SimpleCov) | 106 | 99.5% | 98% |
+| React (Vitest + V8) | 129 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

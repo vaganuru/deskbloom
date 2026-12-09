@@ -5,7 +5,8 @@ import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 
 export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose }) {
   const { profile, habit, today } = dashboard
-  const habitLocked = Boolean(today?.checked_in)
+  // A habit stays for the day it was picked; it can be changed from the next day on.
+  const habitLocked = Boolean(today?.habit_locked)
   const [form, setForm] = useState({ ...profile })
   const [kind, setKind] = useState(habit.kind)
   const [duration, setDuration] = useState(habit.duration_minutes)
@@ -76,7 +77,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
             </button>
           ))}
         </div>
-        {habitLocked && <p className="muted">You already checked in today. One habit per day: you can switch on your next workday.</p>}
+        {habitLocked && <p className="muted">🔒 You picked {habit.title} today. You can change your habit tomorrow.</p>}
         {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your minion keeps growing.</p>}
       </fieldset>
 

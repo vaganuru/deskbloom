@@ -87,11 +87,19 @@ describe('Settings', () => {
     expect(screen.getByText(/past check-ins stay/)).toBeInTheDocument()
   })
 
-  it('keeps one habit per day once checked in', () => {
-    setup(dashboard({ today: { workday: true, done_count: 1, goal: 7, complete: false, skipped: false, checked_in: true } }))
+  it('locks the habit for the day it was picked', () => {
+    setup(dashboard({ today: { workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: true } }))
     expect(screen.getByRole('radio', { name: /Short walk/ })).toBeDisabled()
     expect(screen.getByRole('radio', { name: /Drink water/ })).toBeEnabled()
-    expect(screen.getByText(/switch on your next workday/)).toBeInTheDocument()
+    expect(screen.getByText('🔒 You picked Drink water today. You can change your habit tomorrow.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: '3 min' }))
+    expect(screen.getByRole('radio', { name: '3 min' })).toHaveAttribute('aria-checked', 'true') // duration still changes
+  })
+
+  it('lets you change the habit on a later day, even after breaks', () => {
+    setup(dashboard({ today: { workday: true, done_count: 3, goal: 7, complete: false, skipped: false, checked_in: true, habit_locked: false } }))
+    expect(screen.getByRole('radio', { name: /Short walk/ })).toBeEnabled()
+    expect(screen.queryByText(/change your habit tomorrow/)).not.toBeInTheDocument()
   })
 
   it('asks for notification permission', async () => {

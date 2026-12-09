@@ -7,9 +7,10 @@ module Api
         attrs = params.require(:habit).permit(:kind, :duration_minutes)
         habit = current_habit
 
+        # A habit stays for the day it was picked; it can be changed from the next day on.
         switching = attrs[:kind].present? && attrs[:kind] != habit.kind
-        if switching && current_profile.checked_in_on?(today)
-          return render json: { errors: [ "You already checked in today. You can switch your habit on your next workday." ] },
+        if switching && habit.picked_on?(today)
+          return render json: { errors: [ "You picked #{habit.details[:title]} today. You can change your habit tomorrow." ] },
                         status: :unprocessable_content
         end
 
@@ -19,7 +20,8 @@ module Api
             current_profile.habits.create!(
               kind: attrs[:kind],
               duration_minutes: attrs[:duration_minutes].presence || HabitCatalog::HABITS.dig(attrs[:kind], :default_duration),
-              minions_grown: habit.minions_grown
+              minions_grown: habit.minions_grown,
+              selected_on: today
             )
           end
           render json: dashboard_json

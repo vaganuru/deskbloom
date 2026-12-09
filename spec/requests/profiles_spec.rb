@@ -25,6 +25,7 @@ RSpec.describe "Profiles API" do
       expect(json["habit"]).to include("kind" => "stretch", "duration_minutes" => 2)
       expect(json["profile"]["workdays"]).to eq([ 1, 2, 3 ])
       expect(json["minion"]["stage"]).to eq("seed")
+      expect(json["today"]["habit_locked"]).to be true # picked today
     end
 
     it "uses the habit's default duration when none is given" do

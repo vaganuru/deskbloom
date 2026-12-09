@@ -7,6 +7,10 @@ class Habit < ApplicationRecord
 
   scope :active, -> { where(active: true) }
 
+  def picked_on?(date)
+    selected_on == date
+  end
+
   def details
     HabitCatalog.fetch(kind)
   end

@@ -8,7 +8,7 @@ module Api
         profile = Profile.new(profile_params)
         kind = params.require(:habit).fetch(:kind, nil)
         duration = params[:habit][:duration_minutes].presence || HabitCatalog::HABITS.dig(kind, :default_duration)
-        habit = profile.habits.build(kind: kind, duration_minutes: duration)
+        habit = profile.habits.build(kind: kind, duration_minutes: duration, selected_on: today)
 
         if profile.valid? & habit.valid?
           profile.save!

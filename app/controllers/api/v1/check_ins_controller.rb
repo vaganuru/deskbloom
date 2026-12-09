@@ -40,7 +40,7 @@ module Api
       def check_in_blocker(status)
         return "Today is your day off. Pip is resting too." unless current_profile.workday?(today)
 
-        todays = current_habit.check_ins.where(on_date: today)
+        todays = current_profile.check_ins.where(on_date: today)
         return "You're resting today. See you on your next workday!" if todays.skipped.exists?
         return unless status == "done" && todays.done.count >= current_profile.daily_goal
 

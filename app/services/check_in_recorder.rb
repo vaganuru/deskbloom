@@ -36,6 +36,7 @@ class CheckInRecorder
   private
 
   def minion
-    MinionGrowth.new(@habit.check_ins.done.where(on_date: @today).count, @goal)
+    # Counts every habit, so switching habit during the day keeps today's growth.
+    MinionGrowth.new(@habit.profile.check_ins.done.where(on_date: @today).count, @goal)
   end
 end
