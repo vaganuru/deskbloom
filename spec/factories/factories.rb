@@ -18,5 +18,6 @@ FactoryBot.define do
     habit
     on_date { Date.current }
     status { "done" }
+    duration_minutes { status == "done" ? habit.duration_minutes : 0 }
   end
 end

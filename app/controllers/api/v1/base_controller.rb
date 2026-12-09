@@ -25,14 +25,18 @@ module Api
         habit = current_profile.active_habit
         history = WeekHistory.new(current_profile, habit, today: today)
         todays = habit ? habit.check_ins.where(on_date: today) : CheckIn.none
+        done = todays.done.count
+        goal = current_profile.daily_goal
         {
           profile: current_profile.as_json,
           habit: habit&.as_json,
-          minion: habit&.minion&.as_json,
+          minion: habit && MinionGrowth.new(done, goal).as_json,
           today: {
             date: today.iso8601,
             workday: current_profile.workday?(today),
-            done_count: todays.done.count,
+            done_count: done,
+            goal: goal,
+            complete: done >= goal,
             checked_in: current_profile.checked_in_on?(today),
             skipped: todays.skipped.exists?
           },

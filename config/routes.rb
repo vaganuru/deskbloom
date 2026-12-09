@@ -6,10 +6,10 @@ Rails.application.routes.draw do
       resource :catalog, only: :show, controller: :catalog
       resource :profile, only: %i[create show update destroy]
       resource :habit, only: :update do
-        post :harvest
         resource :reminder, only: %i[create destroy]
       end
       resources :check_ins, only: %i[index create update]
+      resource :report, only: :show
     end
   end
 

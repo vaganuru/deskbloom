@@ -1,5 +1,5 @@
-const LABEL = { done: 'Done', skipped: 'Rested', not_today: 'Not today', rest: 'Day off', today: 'Today' }
-const ICON = { done: '🍏', skipped: '🤗', not_today: '·', rest: '–', today: '⭐' }
+const LABEL = { done: 'Fully grown', partial: 'Some breaks', skipped: 'Rested', not_today: 'Not today', rest: 'Day off', today: 'Today' }
+const ICON = { done: '🍏', partial: '🌱', skipped: '🤗', not_today: '·', rest: '–', today: '⭐' }
 
 export default function WeekStrip({ history }) {
   return (
@@ -17,7 +17,7 @@ export default function WeekStrip({ history }) {
         ))}
       </ol>
       <p className="muted">
-        You showed up on {history.days_done} of the last 7 days · {history.total_done} times in total
+        Pip fully grew on {history.days_done} of the last 7 days · {history.total_done} breaks in total
       </p>
     </section>
   )

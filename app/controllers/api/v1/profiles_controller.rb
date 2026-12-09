@@ -40,12 +40,10 @@ module Api
       private
 
       def profile_params
-        permitted = params.fetch(:profile, {}).permit(:name, :companion_name, :work_start, :work_end, :reminder_time,
-                                                      :snooze_minutes, :music_enabled, :reminder_mode,
-                                                      :reminder_interval_minutes, :meeting_buffer_minutes,
-                                                      workdays: [], reminder_times: [])
+        permitted = params.fetch(:profile, {}).permit(:name, :companion_name, :work_start, :work_end, :snooze_minutes,
+                                                      :music_enabled, :sounds_enabled, :reminder_interval_minutes,
+                                                      :remind_after_meetings, :meeting_buffer_minutes, workdays: [])
         permitted[:workdays] = permitted[:workdays].join(",") if permitted[:workdays].is_a?(Array)
-        permitted[:reminder_times] = permitted[:reminder_times].join(",") if permitted[:reminder_times].is_a?(Array)
         permitted
       end
     end

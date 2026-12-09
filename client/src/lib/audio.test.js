@@ -27,10 +27,10 @@ describe('audio', () => {
     delete window.webkitAudioContext
   })
 
-  it('plays the done chime, level-up and celebration ringtone', async () => {
+  it('plays the growth ting, level-up and celebration ringtone', async () => {
     const oscillators = installAudio()
     const audio = await import('./audio.js')
-    expect(audio.playDone()).toBeGreaterThan(0)
+    expect(audio.playGrow()).toBeGreaterThan(0)
     expect(audio.playLevelUp()).toBeGreaterThan(0)
     expect(audio.playCelebration()).toBeGreaterThan(1)
     expect(oscillators.length).toBeGreaterThan(20)
@@ -39,7 +39,7 @@ describe('audio', () => {
   it('resumes a suspended context', async () => {
     installAudio('suspended')
     const audio = await import('./audio.js')
-    audio.playDone()
+    audio.playGrow()
     expect(true).toBe(true)
   })
 
@@ -60,6 +60,6 @@ describe('audio', () => {
 
   it('stays silent without Web Audio', async () => {
     const audio = await import('./audio.js')
-    expect(audio.playDone()).toBe(0)
+    expect(audio.playGrow()).toBe(0)
   })
 })

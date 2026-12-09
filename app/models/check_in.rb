@@ -11,6 +11,6 @@ class CheckIn < ApplicationRecord
   scope :skipped, -> { where(status: "skipped") }
 
   def as_json(*)
-    { id: id, status: status, on_date: on_date.iso8601, note: note, created_at: created_at.iso8601 }
+    { id: id, status: status, on_date: on_date.iso8601, note: note, duration_minutes: duration_minutes, created_at: created_at.iso8601 }
   end
 end

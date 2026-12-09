@@ -40,5 +40,3 @@ export function dayLabel(date, now = new Date()) {
   return date.toLocaleDateString('en-GB', { weekday: 'long' })
 }
 
-export const reminderInWorkHours = ({ work_start, work_end, reminder_time }) =>
-  reminder_time >= work_start && reminder_time < work_end

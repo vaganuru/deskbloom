@@ -1,8 +1,7 @@
 class Profile < ApplicationRecord
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
-  # How Pip reminds you: once a day, at up to 3 times, every N minutes, or after meetings (Google Calendar).
-  REMINDER_MODES = %w[daily times interval after_meetings].freeze
-  MAX_REMINDER_TIMES = 3
+  # Remote workers get a nudge every 45, 60 or 90 minutes during working hours.
+  REMINDER_INTERVALS = [ 45, 60, 90 ].freeze
 
   has_many :habits, dependent: :destroy
   has_many :check_ins, through: :habits
@@ -11,15 +10,13 @@ class Profile < ApplicationRecord
 
   validates :companion_name, presence: true, length: { maximum: 30 }
   validates :name, length: { maximum: 50 }
-  validates :work_start, :work_end, :reminder_time, format: { with: TIME_FORMAT, message: "must look like 09:00" }
+  validates :work_start, :work_end, format: { with: TIME_FORMAT, message: "must look like 09:00" }
   validates :snooze_minutes, numericality: { only_integer: true, in: 1..240 }
+  validates :reminder_interval_minutes, inclusion: { in: REMINDER_INTERVALS, message: "must be 45, 60 or 90 minutes" }
+  validates :meeting_buffer_minutes, numericality: { only_integer: true, in: 0..60 }
   validate :work_end_after_start
   validate :workdays_are_valid
-  validate :reminder_within_work_hours
-  validates :reminder_mode, inclusion: { in: REMINDER_MODES }
-  validates :reminder_interval_minutes, numericality: { only_integer: true, in: 30..240 }
-  validates :meeting_buffer_minutes, numericality: { only_integer: true, in: 0..60 }
-  validate :reminder_times_are_valid
+  validate :day_has_a_reminder
 
   def active_habit
     habits.find_by(active: true)
@@ -29,15 +26,24 @@ class Profile < ApplicationRecord
     workdays.to_s.split(",").map(&:to_i)
   end
 
-  def reminder_time_list
-    reminder_times.to_s.split(",").map(&:strip)
-  end
-
   def workday?(date)
     workday_numbers.include?(date.wday)
   end
 
-  # One answer per day: "I did it" or "Not today" (counts across all habits).
+  # Reminder times in one working day, e.g. 09:00-17:00 every 60 min -> 10:00, 11:00 ... 16:00.
+  def reminder_slots
+    return [] unless work_start =~ TIME_FORMAT && work_end =~ TIME_FORMAT && reminder_interval_minutes.to_i.positive?
+
+    start = minutes(work_start)
+    finish = minutes(work_end)
+    (start + reminder_interval_minutes...finish).step(reminder_interval_minutes).map { |m| format("%02d:%02d", m / 60, m % 60) }
+  end
+
+  # How many "I did it" make a full day: one per reminder.
+  def daily_goal
+    reminder_slots.size
+  end
+
   def checked_in_on?(date)
     check_ins.exists?(on_date: date)
   end
@@ -49,34 +55,28 @@ class Profile < ApplicationRecord
       work_start: work_start,
       work_end: work_end,
       workdays: workday_numbers,
-      reminder_time: reminder_time,
-      reminder_mode: reminder_mode,
-      reminder_times: reminder_time_list,
       reminder_interval_minutes: reminder_interval_minutes,
+      reminder_slots: reminder_slots,
+      daily_goal: daily_goal,
+      remind_after_meetings: remind_after_meetings,
       meeting_buffer_minutes: meeting_buffer_minutes,
       snooze_minutes: snooze_minutes,
-      music_enabled: music_enabled
+      music_enabled: music_enabled,
+      sounds_enabled: sounds_enabled
     }
   end
 
   private
 
-  def reminder_within_work_hours
-    return unless [ work_start, work_end, reminder_time ].all? { |t| t =~ TIME_FORMAT }
-    return if reminder_time >= work_start && reminder_time < work_end
-
-    errors.add(:reminder_time, "should be during your working hours")
+  def minutes(hhmm)
+    h, m = hhmm.split(":").map(&:to_i)
+    (h * 60) + m
   end
 
-  def reminder_times_are_valid
-    times = reminder_time_list
-    if times.empty? || times.size > MAX_REMINDER_TIMES
-      errors.add(:reminder_times, "pick 1 to #{MAX_REMINDER_TIMES} times")
-    elsif times.any? { |t| t !~ TIME_FORMAT }
-      errors.add(:reminder_times, "must look like 09:00")
-    elsif work_start =~ TIME_FORMAT && work_end =~ TIME_FORMAT && times.any? { |t| t < work_start || t >= work_end }
-      errors.add(:reminder_times, "should be during your working hours")
-    end
+  def day_has_a_reminder
+    return if errors.any? || reminder_slots.any?
+
+    errors.add(:base, "Your working hours need to be longer than the reminder interval")
   end
 
   def work_end_after_start

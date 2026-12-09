@@ -1,36 +1,34 @@
-import { describeReminders, reminderSchedule } from './reminders.js'
+import { describeReminders, reminderSchedule, reminderSlots } from './reminders.js'
 import { dashboard } from '../test/fixtures.js'
 
 const base = dashboard().profile
 const wed = (h, m = 0) => new Date(2026, 11, 9, h, m)
 const hhmm = (dates) => dates.map((d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
 
+describe('reminderSlots', () => {
+  it('spreads reminders across a 9-to-5 day', () => {
+    expect(reminderSlots('09:00', '17:00', 45)).toHaveLength(10)
+    expect(reminderSlots('09:00', '17:00', 60)).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'])
+    expect(reminderSlots('09:00', '17:00', 90)).toEqual(['10:30', '12:00', '13:30', '15:00', '16:30'])
+    expect(reminderSlots('09:00', '09:30', 60)).toEqual([])
+  })
+})
+
 describe('reminderSchedule', () => {
-  it('once a day', () => {
-    expect(hhmm(reminderSchedule(base, wed(8)))).toEqual(['10:00'])
-    expect(reminderSchedule(base, wed(11))).toEqual([])
+  it('reminds at the slots still ahead today', () => {
+    expect(hhmm(reminderSchedule(base, wed(8)))).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'])
+    expect(hhmm(reminderSchedule(base, wed(14, 30)))).toEqual(['15:00', '16:00'])
+    expect(reminderSchedule(base, wed(17))).toEqual([])
   })
 
-  it('3 times a day, sorted, only the ones still ahead', () => {
-    const profile = { ...base, reminder_mode: 'times', reminder_times: ['16:00', '10:00', '13:00'] }
-    expect(hhmm(reminderSchedule(profile, wed(8)))).toEqual(['10:00', '13:00', '16:00'])
-    expect(hhmm(reminderSchedule(profile, wed(12)))).toEqual(['13:00', '16:00'])
+  it('adds a nudge after each meeting when switched on', () => {
+    const profile = { ...base, remind_after_meetings: true, meeting_buffer_minutes: 5 }
+    const meetings = [{ end: wed(11, 25) }, { end: wed(18) }, { end: wed(10, 55) }]
+    expect(hhmm(reminderSchedule(profile, wed(10, 30), meetings))).toEqual(['11:00', '11:30', '12:00', '13:00', '14:00', '15:00', '16:00'])
   })
 
-  it('every 90 minutes during working hours', () => {
-    const profile = { ...base, reminder_mode: 'interval', reminder_interval_minutes: 90 }
-    expect(hhmm(reminderSchedule(profile, wed(8)))).toEqual(['10:30', '12:00', '13:30', '15:00', '16:30'])
-  })
-
-  it('after meetings, with a buffer, ignoring meetings outside working hours', () => {
-    const profile = { ...base, reminder_mode: 'after_meetings', meeting_buffer_minutes: 5 }
-    const meetings = [{ end: wed(11) }, { end: wed(14, 30) }, { end: wed(18) }, { end: wed(11) }]
-    expect(hhmm(reminderSchedule(profile, wed(8), meetings))).toEqual(['11:05', '14:35'])
-  })
-
-  it('after meetings falls back to the daily time when there are none', () => {
-    const profile = { ...base, reminder_mode: 'after_meetings' }
-    expect(hhmm(reminderSchedule(profile, wed(8), []))).toEqual(['10:00'])
+  it('ignores meetings when switched off', () => {
+    expect(reminderSchedule(base, wed(15, 30), [{ end: wed(15, 40) }])).toHaveLength(1)
   })
 
   it('never reminds on days off', () => {
@@ -39,10 +37,8 @@ describe('reminderSchedule', () => {
 })
 
 describe('describeReminders', () => {
-  it('describes each mode', () => {
-    expect(describeReminders(base)).toBe('once a day at 10:00')
-    expect(describeReminders({ ...base, reminder_mode: 'times' })).toBe('at 10:00, 13:00, 16:00')
-    expect(describeReminders({ ...base, reminder_mode: 'interval' })).toBe('every 90 minutes')
-    expect(describeReminders({ ...base, reminder_mode: 'after_meetings' })).toBe('5 min after each meeting')
+  it('describes the interval and meetings', () => {
+    expect(describeReminders(base)).toBe('every 60 minutes')
+    expect(describeReminders({ ...base, remind_after_meetings: true })).toBe('every 60 minutes and after meetings')
   })
 })

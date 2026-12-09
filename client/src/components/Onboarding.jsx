@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Minion from './Minion.jsx'
 import { APP_NAME, COMPANION_NAME, DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationsSupported } from '../lib/notifications.js'
-import { reminderInWorkHours } from '../lib/time.js'
+import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 
 // Working time comes first: Pip is made for remote workers and only shows up on workdays.
 const STEPS = ['welcome', 'name', 'plan', 'habit', 'duration', 'notifications']
@@ -12,11 +12,12 @@ export default function Onboarding({ catalog, onFinish, error }) {
   const [name, setName] = useState('')
   const [kind, setKind] = useState(null)
   const [duration, setDuration] = useState(null)
-  const [plan, setPlan] = useState({ work_start: '09:00', work_end: '17:00', reminder_time: '10:00', workdays: [1, 2, 3, 4, 5] })
+  const [plan, setPlan] = useState({ work_start: '09:00', work_end: '17:00', reminder_interval_minutes: 60, workdays: [1, 2, 3, 4, 5] })
   const [saving, setSaving] = useState(false)
 
   const habit = catalog.habits.find((h) => h.kind === kind)
-  const planInvalid = plan.work_end <= plan.work_start || plan.workdays.length === 0 || !reminderInWorkHours(plan)
+  const slots = plan.work_end > plan.work_start ? reminderSlots(plan.work_start, plan.work_end, plan.reminder_interval_minutes) : []
+  const planInvalid = plan.workdays.length === 0 || slots.length === 0
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1))
   const back = () => setStep((s) => Math.max(s - 1, 0))
 
@@ -113,7 +114,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
       {current === 'plan' && (
         <>
           <h2>When do you work?</h2>
-          <p className="muted">I'm here for your workdays only. I'll remind you once a day, during your working hours.</p>
+          <p className="muted">I'm here for your workdays only. I'll remind you to take a short break during your working hours.</p>
           <div className="row" aria-label="Workdays">
             {DAY_NAMES.map((d, i) => (
               <button key={d} aria-pressed={plan.workdays.includes(i)} className={`chip ${plan.workdays.includes(i) ? 'chip--on' : ''}`} onClick={() => toggleDay(i)}>
@@ -124,9 +125,19 @@ export default function Onboarding({ catalog, onFinish, error }) {
           <div className="row">
             <label className="field"><span>Start</span><input type="time" value={plan.work_start} onChange={(e) => setPlan({ ...plan, work_start: e.target.value })} /></label>
             <label className="field"><span>End</span><input type="time" value={plan.work_end} onChange={(e) => setPlan({ ...plan, work_end: e.target.value })} /></label>
-            <label className="field"><span>Reminder</span><input type="time" value={plan.reminder_time} onChange={(e) => setPlan({ ...plan, reminder_time: e.target.value })} /></label>
           </div>
-          {planInvalid && <p className="hint">Pick at least one workday, an end time after your start time, and a reminder during your working hours.</p>}
+          <p className="muted">Remind me to take a break every…</p>
+          <div className="row" role="radiogroup" aria-label="Reminder interval">
+            {REMINDER_INTERVALS.map((n) => (
+              <button key={n} role="radio" aria-checked={plan.reminder_interval_minutes === n} className={`chip ${plan.reminder_interval_minutes === n ? 'chip--on' : ''}`} onClick={() => setPlan({ ...plan, reminder_interval_minutes: n })}>
+                {n} min
+              </button>
+            ))}
+          </div>
+          {slots.length > 0 && (
+            <p className="muted">That's {slots.length} {slots.length === 1 ? 'break' : 'breaks'} a day. Take them all and I grow from a seed into a full green apple minion by the end of your day! 🍏</p>
+          )}
+          {planInvalid && <p className="hint">Pick at least one workday, and working hours longer than the reminder interval.</p>}
           <div className="row">
             <button className="btn" onClick={back}>Back</button>
             <button className="btn btn--primary" onClick={next} disabled={planInvalid}>Next</button>

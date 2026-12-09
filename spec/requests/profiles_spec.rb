@@ -12,7 +12,7 @@ RSpec.describe "Profiles API" do
 
   describe "POST /api/v1/profile" do
     let(:params) do
-      { profile: { name: "Tester 1", workdays: [ 1, 2, 3 ], reminder_time: "11:00" },
+      { profile: { name: "Tester 1", workdays: [ 1, 2, 3 ], reminder_interval_minutes: 90 },
         habit: { kind: "stretch", duration_minutes: 2 } }
     end
 
@@ -97,24 +97,19 @@ RSpec.describe "Profiles API" do
   describe "reminder settings" do
     let(:profile) { create(:profile, :with_habit) }
 
-    it "saves 3 daily times or a 90-minute interval or after-meetings" do
-      patch "/api/v1/profile", params: { profile: { reminder_mode: "times", reminder_times: %w[09:30 12:30 15:30] } },
+    it "saves the interval, after-meetings and mute" do
+      patch "/api/v1/profile", params: { profile: { reminder_interval_minutes: 45, remind_after_meetings: true,
+                                                    meeting_buffer_minutes: 10, sounds_enabled: false } },
                                headers: auth_headers(profile), as: :json
       expect(response).to have_http_status(:ok)
-      expect(json["profile"]).to include("reminder_mode" => "times", "reminder_times" => %w[09:30 12:30 15:30])
-
-      patch "/api/v1/profile", params: { profile: { reminder_mode: "interval", reminder_interval_minutes: 90 } },
-                               headers: auth_headers(profile), as: :json
-      expect(json["profile"]).to include("reminder_mode" => "interval", "reminder_interval_minutes" => 90)
-
-      patch "/api/v1/profile", params: { profile: { reminder_mode: "after_meetings", meeting_buffer_minutes: 10 } },
-                               headers: auth_headers(profile), as: :json
-      expect(json["profile"]).to include("reminder_mode" => "after_meetings", "meeting_buffer_minutes" => 10)
+      expect(json["profile"]).to include("reminder_interval_minutes" => 45, "daily_goal" => 10, "remind_after_meetings" => true,
+                                         "meeting_buffer_minutes" => 10, "sounds_enabled" => false)
     end
 
-    it "rejects an unknown mode" do
-      patch "/api/v1/profile", params: { profile: { reminder_mode: "hourly" } }, headers: auth_headers(profile), as: :json
+    it "rejects other intervals" do
+      patch "/api/v1/profile", params: { profile: { reminder_interval_minutes: 30 } }, headers: auth_headers(profile), as: :json
       expect(response).to have_http_status(:unprocessable_content)
+      expect(json["errors"].first).to match(/45, 60 or 90/)
     end
   end
 end

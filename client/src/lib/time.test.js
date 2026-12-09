@@ -26,7 +26,7 @@ describe('time helpers', () => {
   })
 })
 
-import { dayLabel, nextWorkdayAt, reminderInWorkHours } from './time.js'
+import { dayLabel, nextWorkdayAt } from './time.js'
 
 describe('workday helpers', () => {
   const weekdays = [1, 2, 3, 4, 5]
@@ -48,8 +48,4 @@ describe('workday helpers', () => {
     expect(nextWorkdayAt('10:00', [], wed).getDate()).toBe(10)
   })
 
-  it('checks the reminder is inside working hours', () => {
-    expect(reminderInWorkHours({ work_start: '09:00', work_end: '17:00', reminder_time: '10:00' })).toBe(true)
-    expect(reminderInWorkHours({ work_start: '09:00', work_end: '17:00', reminder_time: '17:00' })).toBe(false)
-  })
 })

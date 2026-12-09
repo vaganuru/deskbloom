@@ -8,9 +8,8 @@ RSpec.describe Habit do
   it { is_expected.to validate_inclusion_of(:kind).in_array(HabitCatalog.kinds) }
   it { is_expected.to validate_numericality_of(:duration_minutes).only_integer.is_in(1..60) }
 
-  it "exposes catalog details and the minion" do
+  it "exposes catalog details" do
     expect(habit.details[:title]).to eq("Drink water")
-    expect(habit.minion).to be_a(MinionGrowth)
   end
 
   it "includes step-by-step instructions for stretching" do

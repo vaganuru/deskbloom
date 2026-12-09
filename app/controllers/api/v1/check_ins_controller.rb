@@ -7,13 +7,13 @@ module Api
       end
 
       # "I did it" (status: done) or "Not today" (status: skipped).
-      # Only on workdays, and only one answer per day, so progress shows real days.
+      # Only on workdays: one "I did it" per reminder until the daily goal, or one "Not today".
       def create
         status = params.require(:status)
-        error = check_in_blocker
+        error = check_in_blocker(status)
         return render json: { errors: [ error ] }, status: :unprocessable_content if error
 
-        result = CheckInRecorder.new(current_habit, today: today).call(status: status, note: params[:note])
+        result = CheckInRecorder.new(current_habit, today: today, goal: current_profile.daily_goal).call(status: status, note: params[:note])
         if result.success?
           render json: dashboard_json.merge(
             check_in: result.check_in,
@@ -37,9 +37,14 @@ module Api
 
       private
 
-      def check_in_blocker
+      def check_in_blocker(status)
         return "Today is your day off. Pip is resting too." unless current_profile.workday?(today)
-        "You've already checked in today. See you on your next workday!" if current_profile.checked_in_on?(today)
+
+        todays = current_habit.check_ins.where(on_date: today)
+        return "You're resting today. See you on your next workday!" if todays.skipped.exists?
+        return unless status == "done" && todays.done.count >= current_profile.daily_goal
+
+        "Pip is fully grown for today. See you on your next workday!"
       end
     end
   end

@@ -1,31 +1,41 @@
-# Records an "I did it" or "Not today" answer and grows the minion.
+# Records an "I did it" or "Not today" answer. Each "I did it" grows today's minion;
+# reaching the daily goal counts one more fully grown minion.
 class CheckInRecorder
   Result = Data.define(:check_in, :minion, :leveled_up, :reached_max) do
     def success? = check_in.persisted?
   end
 
-  def initialize(habit, today:)
+  def initialize(habit, today:, goal:)
     @habit = habit
     @today = today
+    @goal = goal
   end
 
   def call(status:, note: nil)
-    before = @habit.minion
+    before = minion
     check_in = nil
 
     Habit.transaction do
-      check_in = @habit.check_ins.create(status: status, note: note, on_date: @today)
-      if check_in.persisted? && status == "done" && !before.max?
-        @habit.update!(growth_points: before.grow.points, remind_at: nil)
+      duration = status == "done" ? @habit.duration_minutes : 0
+      check_in = @habit.check_ins.create(status: status, note: note, on_date: @today, duration_minutes: duration)
+      if check_in.persisted? && status == "done"
+        @habit.update!(remind_at: nil)
+        @habit.increment!(:minions_grown) if minion.max? && !before.max?
       end
     end
 
-    after = @habit.reload.minion
+    after = minion
     Result.new(
       check_in: check_in,
       minion: after,
       leveled_up: after.stage.level > before.stage.level,
       reached_max: after.max? && !before.max?
     )
+  end
+
+  private
+
+  def minion
+    MinionGrowth.new(@habit.check_ins.done.where(on_date: @today).count, @goal)
   end
 end

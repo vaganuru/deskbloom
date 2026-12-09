@@ -16,18 +16,24 @@ RSpec.describe "Check-ins API" do
     expect(json["today"]["done_count"]).to eq(1)
   end
 
-  it "celebrates when the minion is fully grown" do
-    habit.update!(growth_points: MinionGrowth::MAX_POINTS - 1)
+  it "celebrates when every reminder of the day is done" do
+    create_list(:check_in, profile.daily_goal - 1, habit: habit, on_date: Date.new(2026, 12, 9))
     post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
     expect(json).to include("reached_max" => true)
     expect(json["minion"]["max"]).to be true
+    expect(json["today"]["complete"]).to be true
+    expect(json["habit"]["minions_grown"]).to eq(1)
+
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json["errors"].first).to match(/fully grown for today/)
   end
 
   it "skips the day with an optional note" do
     post "/api/v1/check_ins", params: { status: "skipped", note: "Not interested today" }, headers: headers, as: :json
     expect(response).to have_http_status(:created)
     expect(json["today"]["skipped"]).to be true
-    expect(json["minion"]["points"]).to eq(0)
+    expect(json["minion"]["done"]).to eq(0)
 
     post "/api/v1/check_ins", params: { status: "skipped" }, headers: headers, as: :json
     expect(response).to have_http_status(:unprocessable_content)
@@ -69,16 +75,17 @@ RSpec.describe "Check-ins API" do
     expect(json["check_ins"].size).to eq(2)
   end
 
-  it "allows only one answer per day" do
-    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
-    expect(json["today"]["checked_in"]).to be true
+  it "grows with every reminder, then rests after 'Not today'" do
+    3.times { post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json }
+    expect(json["today"]).to include("done_count" => 3, "goal" => 7, "checked_in" => true, "complete" => false)
+    expect(json["minion"]["stage"]).to eq("sapling")
 
-    %w[done skipped].each do |status|
-      post "/api/v1/check_ins", params: { status: status }, headers: headers, as: :json
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json["errors"].first).to match(/already checked in today/)
-    end
-    expect(habit.reload.growth_points).to eq(1)
+    post "/api/v1/check_ins", params: { status: "skipped" }, headers: headers, as: :json
+    expect(response).to have_http_status(:created)
+
+    post "/api/v1/check_ins", params: { status: "done" }, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json["errors"].first).to match(/resting today/)
   end
 
   it "is closed on days off" do

@@ -60,9 +60,15 @@ describe('TaskCard', () => {
     expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
   })
 
-  it('is done for the day after one check-in', () => {
-    setup({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } })
-    expect(screen.getByText(/Done for today/)).toBeInTheDocument()
+  it('keeps the buttons until every break of the day is done', () => {
+    setup({ today: { workday: true, done_count: 3, goal: 7, complete: false, skipped: false, checked_in: true } })
+    expect(screen.getByText(/break 4 of 7 today/)).toBeInTheDocument()
+    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+  })
+
+  it('is done for the day when the minion is fully grown', () => {
+    setup({ today: { workday: true, done_count: 7, goal: 7, complete: true, skipped: false, checked_in: true } })
+    expect(screen.getByText(/All 7 breaks done/)).toBeInTheDocument()
     expect(screen.queryByText('✅ I did it')).not.toBeInTheDocument()
   })
 
@@ -88,6 +94,6 @@ describe('TaskCard', () => {
   it('shows steps without a tip, and 1 minute in singular', () => {
     setup({ habit: { ...dashboard().habit, steps: ['Sip slowly'], tip: null } })
     expect(screen.getByText('Drink water for 1 minute:')).toBeInTheDocument()
-    expect(screen.getByText('1 minute · once per workday')).toBeInTheDocument()
+    expect(screen.getByText('1 minute · break 1 of 7 today')).toBeInTheDocument()
   })
 })

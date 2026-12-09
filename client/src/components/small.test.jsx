@@ -23,43 +23,48 @@ describe('Minion', () => {
 
 describe('GrowthBar', () => {
   it('shows progress to the next stage', () => {
-    render(<GrowthBar minion={minion({ progress_percent: 50, points_to_next: 1 })} />)
+    render(<GrowthBar minion={minion({ done: 3, progress_percent: 43, points_to_next: 2, next_stage_name: 'Blossom' })} />)
     expect(screen.getByText('Level 1: Apple Seed')).toBeInTheDocument()
-    expect(screen.getByText('1 more to grow into Sprout')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByText('2 more breaks to Blossom')).toBeInTheDocument()
+    expect(screen.getByText('3 of 7 breaks today')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '43')
+  })
+
+  it('says break in singular', () => {
+    render(<GrowthBar minion={minion({ points_to_next: 1 })} />)
+    expect(screen.getByText('1 more break to Sprout')).toBeInTheDocument()
   })
 
   it('shows fully grown', () => {
     render(<GrowthBar minion={minion({ max: true, progress_percent: 100 })} />)
-    expect(screen.getByText('Fully grown!')).toBeInTheDocument()
+    expect(screen.getByText('Fully grown today!')).toBeInTheDocument()
   })
 })
 
 describe('WeekStrip', () => {
   it('shows each day without blame', () => {
-    render(<WeekStrip history={{ days, days_done: 2, total_done: 5 }} />)
+    render(<WeekStrip history={{ days, days_done: 1, total_done: 12 }} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(7)
-    expect(screen.getByText(/showed up on 2 of the last 7 days/)).toBeInTheDocument()
+    expect(screen.getByText(/fully grew on 1 of the last 7 days · 12 breaks/)).toBeInTheDocument()
+    expect(screen.getByText('Some breaks')).toBeInTheDocument()
     expect(screen.queryByText(/fail/i)).not.toBeInTheDocument()
   })
 })
 
 describe('Celebration', () => {
-  it('offers to plant a new seed', async () => {
-    const onGrowAgain = vi.fn()
+  it('celebrates the full day and promises a new seed tomorrow', async () => {
     const onClose = vi.fn()
-    render(<Celebration companionName="Pip" minionsGrown={2} onGrowAgain={onGrowAgain} onClose={onClose} />)
+    render(<Celebration companionName="Pip" minionsGrown={2} onClose={onClose} />)
     expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
-    expect(screen.getByText('Minions grown so far: 2')).toBeInTheDocument()
-    await userEvent.click(screen.getByText('🌱 Plant a new seed'))
-    await userEvent.click(screen.getByText('Stay with this minion'))
-    expect(onGrowAgain).toHaveBeenCalled()
+    expect(screen.getByText(/Tomorrow I start again as a little seed/)).toBeInTheDocument()
+    expect(screen.getByText('Fully grown minions so far: 2')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Yay! 🎉'))
     expect(onClose).toHaveBeenCalled()
   })
 
   it('hides the count for the first minion', () => {
-    render(<Celebration companionName="Pip" minionsGrown={0} onGrowAgain={vi.fn()} onClose={vi.fn()} />)
-    expect(screen.queryByText(/Minions grown so far/)).not.toBeInTheDocument()
+    render(<Celebration companionName="Pip" minionsGrown={0} onClose={vi.fn()} />)
+    expect(screen.queryByText(/minions so far/)).not.toBeInTheDocument()
   })
 })
 

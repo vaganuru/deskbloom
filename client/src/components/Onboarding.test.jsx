@@ -28,6 +28,9 @@ describe('Onboarding', () => {
     expect(screen.getByText('When do you work?')).toBeInTheDocument()
     await user.click(screen.getByText('Fri')) // turn Friday off
     await user.click(screen.getByText('Sat')) // turn Saturday on
+    expect(screen.getByText(/That's 7 breaks a day/)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: '90 min' }))
+    expect(screen.getByText(/That's 5 breaks a day/)).toBeInTheDocument()
     await user.click(screen.getByText('Next'))
 
     expect(screen.getByText(/One habit, once a day, on your workdays/)).toBeInTheDocument()
@@ -42,12 +45,12 @@ describe('Onboarding', () => {
     await user.click(screen.getByText('Allow notifications'))
     expect(askNotificationPermission).toHaveBeenCalled()
     expect(onFinish).toHaveBeenCalledWith(
-      { name: 'Tester 1', work_start: '09:00', work_end: '17:00', reminder_time: '10:00', workdays: [1, 2, 3, 4, 6] },
+      { name: 'Tester 1', work_start: '09:00', work_end: '17:00', reminder_interval_minutes: 90, workdays: [1, 2, 3, 4, 6] },
       { kind: 'walk', duration_minutes: 10 },
     )
   })
 
-  it('checks working hours and the reminder time, and lets you go back', async () => {
+  it('checks working hours against the interval, and lets you go back', async () => {
     const user = userEvent.setup()
     render(<Onboarding catalog={catalog} onFinish={vi.fn()} />)
     await goToPlan(user)
@@ -55,17 +58,18 @@ describe('Onboarding', () => {
     const end = screen.getByLabelText('End')
     await user.clear(end)
     await user.type(end, '08:00')
-    expect(screen.getByText(/end time after your start time/)).toBeInTheDocument()
+    expect(screen.getByText(/longer than the reminder interval/)).toBeInTheDocument()
     expect(screen.getByText('Next')).toBeDisabled()
     await user.clear(end)
     await user.type(end, '17:00')
     expect(screen.getByText('Next')).toBeEnabled()
 
-    const reminder = screen.getByLabelText('Reminder')
-    await user.clear(reminder)
-    await user.type(reminder, '18:00')
-    expect(screen.getByText(/reminder during your working hours/)).toBeInTheDocument()
+    await user.clear(end)
+    await user.type(end, '10:00')
+    expect(screen.getByText(/longer than the reminder interval/)).toBeInTheDocument()
     expect(screen.getByText('Next')).toBeDisabled()
+    await user.click(screen.getByRole('radio', { name: '45 min' }))
+    expect(screen.getByText(/That's 1 break a day/)).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Start'), '07:00')
     await user.click(screen.getByText('Back'))

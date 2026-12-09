@@ -20,15 +20,15 @@ RSpec.describe "Habits API" do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
-    it "switches habit, keeps old check-ins and carries the minion's growth over" do
-      habit.update!(growth_points: 4)
+    it "switches habit, keeps old check-ins and the count of grown minions" do
+      habit.update!(minions_grown: 4)
       create(:check_in, habit: habit, on_date: Date.new(2026, 12, 8))
 
       patch "/api/v1/habit", params: { habit: { kind: "walk" } }, headers: headers, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json["habit"]).to include("kind" => "walk", "duration_minutes" => 5)
-      expect(json["minion"]["points"]).to eq(4)
+      expect(json["habit"]["minions_grown"]).to eq(4)
       expect(habit.reload).not_to be_active
       expect(habit.check_ins.count).to eq(1)
     end
@@ -48,21 +48,6 @@ RSpec.describe "Habits API" do
       patch "/api/v1/habit", params: { habit: { kind: "juggling" } }, headers: headers, as: :json
       expect(response).to have_http_status(:unprocessable_content)
       expect(habit.reload).to be_active
-    end
-  end
-
-  describe "POST /api/v1/habit/harvest" do
-    it "plants a new seed after the minion is fully grown" do
-      habit.update!(growth_points: MinionGrowth::MAX_POINTS)
-      post "/api/v1/habit/harvest", headers: headers
-      expect(response).to have_http_status(:ok)
-      expect(json["habit"]).to include("generation" => 2, "minions_grown" => 1)
-      expect(json["minion"]["stage"]).to eq("seed")
-    end
-
-    it "refuses while the minion is still growing" do
-      post "/api/v1/habit/harvest", headers: headers
-      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 

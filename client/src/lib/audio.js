@@ -36,8 +36,9 @@ function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18 } = {}) {
   return t - ac.currentTime
 }
 
-// Short "I did it" reward (DISCO-44).
-export const playDone = () => play([['C5'], ['E5'], ['G5'], ['C6', 2]])
+// A tiny "ting" each time Pip grows a step.
+export const playGrow = () => play([['E6', 0.6], ['G6', 1.4]], { type: 'sine', volume: 0.12, beat: 0.12 })
+
 
 // Level-up track (DISCO-45).
 export const playLevelUp = () => play([['G5'], ['C6'], ['E6'], [null], ['C6'], ['E6'], ['G6', 3]], { type: 'square', volume: 0.08 })

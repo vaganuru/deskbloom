@@ -24,7 +24,7 @@ function Instructions({ habit }) {
 }
 
 // One clear task at a time (DISCO-37) with the three one-click answers (DISCO-28).
-// One answer per workday, so the minion's growth shows real days of practice.
+// One break per reminder: each "I did it" grows today's minion until it is fully grown.
 export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
@@ -61,7 +61,7 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
 
   let state = 'open'
   if (!today.workday) state = 'day-off'
-  else if (today.done_count > 0) state = 'done'
+  else if (today.complete) state = 'done'
   else if (today.skipped) state = 'skipped'
 
   return (
@@ -70,12 +70,12 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
         <span className="task__emoji" aria-hidden="true">{habit.emoji}</span>
         <div>
           <h2>{habit.title}</h2>
-          <p className="muted">{minutes(habit.duration_minutes)} · once per workday</p>
+          <p className="muted">{minutes(habit.duration_minutes)} · break {Math.min(today.done_count + 1, today.goal)} of {today.goal} today</p>
         </div>
       </header>
 
       {state === 'day-off' && <p className="muted">🌙 Today is your day off. Pip is resting too. See you on your next workday!</p>}
-      {state === 'done' && <p className="success">🎉 Done for today! Pip grew a little. See you on your next workday.</p>}
+      {state === 'done' && <p className="success">🎉 All {today.goal} breaks done. Pip is fully grown for today! See you on your next workday.</p>}
       {state === 'skipped' && <p className="muted">You're resting today. That's okay. See you on your next workday! 🤗</p>}
 
       {state === 'open' && (

@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Dashboard from './Dashboard.jsx'
-import { catalog, dashboard, minion } from '../test/fixtures.js'
+import { catalog, dashboard, minion, report } from '../test/fixtures.js'
 
 vi.mock('../lib/api.js', () => ({
   api: {
-    checkIn: vi.fn(), addNote: vi.fn(), remindAt: vi.fn(), cancelReminder: vi.fn(), harvest: vi.fn(),
-    updateProfile: vi.fn(), updateHabit: vi.fn(),
+    checkIn: vi.fn(), addNote: vi.fn(), remindAt: vi.fn(), cancelReminder: vi.fn(),
+    updateProfile: vi.fn(), updateHabit: vi.fn(), report: vi.fn(),
   },
 }))
 vi.mock('../lib/audio.js', () => ({
-  playDone: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
+  playGrow: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
 vi.mock('../lib/googleCalendar.js', () => ({
   calendarConfigured: vi.fn(() => true),
@@ -25,7 +25,7 @@ vi.mock('../lib/notifications.js', () => ({
 }))
 
 import { api } from '../lib/api.js'
-import { playCelebration, playDone, playLevelUp } from '../lib/audio.js'
+import { playCelebration, playGrow, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
@@ -36,13 +36,21 @@ function setup(data = dashboard()) {
   return { ...utils, onChange, onReset }
 }
 
+const withProfile = (over) => {
+  const d = dashboard()
+  Object.assign(d.profile, over)
+  return d
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   scheduleAt.mockImplementation(() => vi.fn())
+  savedToken.mockReturnValue(null)
+  calendarConfigured.mockReturnValue(true)
 })
 
 describe('Dashboard', () => {
-  it('greets the user and shows the minion', () => {
+  it('greets the user and shows today\'s seed', () => {
     setup()
     expect(screen.getByText('Hi Tester 1!')).toBeInTheDocument()
     expect(screen.getByRole('img')).toHaveAttribute('data-stage', 'seed')
@@ -55,59 +63,75 @@ describe('Dashboard', () => {
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
   })
 
-  it('"I did it" plays the reward and the minion dances', async () => {
-    api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false, minion: minion() })
-    const { onChange } = setup()
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await waitFor(() => expect(onChange).toHaveBeenCalled())
-    expect(api.checkIn).toHaveBeenCalledWith('done')
-    expect(playDone).toHaveBeenCalled()
-    expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'dance')
+  describe('growing through the day', () => {
+    it('plays a small ting each time Pip grows a step', async () => {
+      api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false, minion: minion({ done: 2 }) })
+      const { onChange } = setup()
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await waitFor(() => expect(onChange).toHaveBeenCalled())
+      expect(api.checkIn).toHaveBeenCalledWith('done')
+      expect(playGrow).toHaveBeenCalled()
+      expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'dance')
+    })
+
+    it('plays the level-up track when Pip reaches a new stage', async () => {
+      api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
+      setup()
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await waitFor(() => expect(playLevelUp).toHaveBeenCalled())
+      expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'levelup')
+    })
+
+    it('celebrates with the ringtone after the last break of the day', async () => {
+      api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
+      setup()
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await screen.findByText(/Pip is fully grown/)
+      expect(playCelebration).toHaveBeenCalled()
+      fireEvent.click(screen.getByText('Yay! 🎉'))
+      expect(screen.queryByText(/Pip is fully grown/)).not.toBeInTheDocument()
+    })
+
+    it('stays silent when sounds are muted', async () => {
+      api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
+      const { onChange } = setup(withProfile({ sounds_enabled: false }))
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await waitFor(() => expect(onChange).toHaveBeenCalled())
+      api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2))
+      api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await screen.findByText(/Pip is fully grown/)
+      expect(playGrow).not.toHaveBeenCalled()
+      expect(playLevelUp).not.toHaveBeenCalled()
+      expect(playCelebration).not.toHaveBeenCalled()
+    })
+
+    it('mutes and unmutes from the top bar', async () => {
+      api.updateProfile.mockResolvedValue({ profile: {} })
+      const { onChange } = setup()
+      fireEvent.click(screen.getByLabelText('Mute sounds'))
+      await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith({ sounds_enabled: false }))
+      expect(onChange).toHaveBeenCalled()
+    })
+
+    it('shows the unmute button when muted', () => {
+      setup(withProfile({ sounds_enabled: false }))
+      expect(screen.getByLabelText('Turn sounds on')).toHaveTextContent('🔇')
+    })
+
+    it('lets you celebrate again when already fully grown today', () => {
+      const d = dashboard({ minion: minion({ max: true, stage: 'minion', progress_percent: 100, done: 7 }) })
+      d.habit.minions_grown = 1
+      setup(d)
+      expect(screen.getByText('🏆 Fully grown minions: 1')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('🎉 Celebrate again'))
+      expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
+    })
   })
 
-  it('stays quiet on "I did it" when music is off', async () => {
-    api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
-    const d = dashboard()
-    d.profile.music_enabled = false
-    const { onChange } = setup(d)
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await waitFor(() => expect(onChange).toHaveBeenCalled())
-    expect(playDone).not.toHaveBeenCalled()
-  })
-
-  it('plays the level-up track when the minion grows a stage', async () => {
-    api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
-    setup()
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await waitFor(() => expect(playLevelUp).toHaveBeenCalled())
-    expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'levelup')
-  })
-
-  it('celebrates with the ringtone at max and can plant a new seed', async () => {
-    api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
-    api.harvest.mockResolvedValue({ minion: minion() })
-    const { onChange } = setup()
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await screen.findByText(/Pip is fully grown/)
-    expect(playCelebration).toHaveBeenCalled()
-    fireEvent.click(screen.getByText('🌱 Plant a new seed'))
-    await waitFor(() => expect(api.harvest).toHaveBeenCalled())
-    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2))
-    expect(screen.queryByText(/Pip is fully grown/)).not.toBeInTheDocument()
-  })
-
-  it('lets you celebrate again when already fully grown', () => {
-    const d = dashboard({ minion: minion({ max: true, stage: 'minion', progress_percent: 100 }) })
-    d.habit.minions_grown = 1
-    setup(d)
-    expect(screen.getByText('🏆 Minions grown: 1')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('🎉 Celebrate again'))
-    expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Stay with this minion'))
-    expect(screen.queryByText(/Pip is fully grown/)).not.toBeInTheDocument()
-  })
-
-  it('"Not today" hugs, saves a note and schedules a reminder for tomorrow', async () => {
+  it('"Not today" hugs, saves a note and schedules a reminder for the next workday', async () => {
     api.checkIn.mockResolvedValue({ check_in: { id: 7 } })
     api.addNote.mockResolvedValue({})
     api.remindAt.mockResolvedValue({ habit: {} })
@@ -125,8 +149,7 @@ describe('Dashboard', () => {
 
     fireEvent.click(screen.getByText(/🔔 Remind me/))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
-    const when = new Date(api.remindAt.mock.calls[0][0])
-    expect(when.getHours()).toBe(10)
+    expect(new Date(api.remindAt.mock.calls[0][0]).getHours()).toBe(10) // first reminder of the day
     expect(onChange).toHaveBeenCalledTimes(2)
 
     fireEvent.click(screen.getByText('Close'))
@@ -146,11 +169,16 @@ describe('Dashboard', () => {
     vi.useRealTimers()
   })
 
+  it('uses the work start when there are no reminder slots', () => {
+    setup(withProfile({ reminder_slots: [] }))
+    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+  })
+
   it('shows API errors', async () => {
-    api.checkIn.mockRejectedValue(new Error('Today is already skipped'))
+    api.checkIn.mockRejectedValue(new Error('You\'re resting today'))
     setup()
     fireEvent.click(screen.getByText('🙅 Not today'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Today is already skipped')
+    expect(await screen.findByRole('alert')).toHaveTextContent("You're resting today")
   })
 
   it('snoozes and brings the reminder back later', () => {
@@ -164,7 +192,7 @@ describe('Dashboard', () => {
     expect(showNotification).toHaveBeenCalled()
   })
 
-  it('fires the "remind me tomorrow" notification and clears it', async () => {
+  it('fires the "remind me" notification and clears it', async () => {
     api.cancelReminder.mockResolvedValue({ habit: { remind_at: null } })
     const d = dashboard()
     d.habit.remind_at = new Date(Date.now() + 60_000).toISOString()
@@ -177,23 +205,86 @@ describe('Dashboard', () => {
     expect(onChange).toHaveBeenCalled()
   })
 
-  it('schedules the daily reminder only if the habit is still open today', () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 11, 9, 8, 0))
-    setup()
-    const daily = scheduleAt.mock.calls.find(([when]) => when.getHours() === 10)
-    expect(daily).toBeTruthy()
-    act(() => daily[1]())
-    expect(screen.getByRole('alert')).toHaveTextContent(/Time for drink water/)
+  describe('reminders through the day', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 9, 8, 0)) // Wednesday 08:00
+    })
+    afterEach(() => vi.useRealTimers())
 
-    scheduleAt.mockClear()
-    setup(dashboard({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } }))
-    expect(scheduleAt).not.toHaveBeenCalled()
+    it('schedules a reminder every hour and shows the next one', () => {
+      setup()
+      expect(screen.getByRole('note')).toHaveTextContent('every 60 minutes · next at 10:00')
+      expect(scheduleAt.mock.calls.map(([d]) => d.getHours())).toEqual([10, 11, 12, 13, 14, 15, 16])
+      act(() => scheduleAt.mock.calls[0][1]())
+      expect(screen.getByRole('alert')).toHaveTextContent(/Time for drink water/)
+    })
 
-    vi.setSystemTime(new Date(2026, 11, 9, 12, 0))
+    it('stops reminding once today\'s minion is fully grown', () => {
+      setup(dashboard({ today: { workday: true, done_count: 7, goal: 7, complete: true, skipped: false, checked_in: true } }))
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+      expect(scheduleAt).not.toHaveBeenCalled()
+    })
+
+    it('stops reminding after "Not today"', () => {
+      setup(dashboard({ today: { workday: true, done_count: 0, goal: 7, complete: false, skipped: true, checked_in: true } }))
+      expect(scheduleAt).not.toHaveBeenCalled()
+    })
+
+    it('says when no reminders are left today', () => {
+      vi.setSystemTime(new Date(2026, 11, 9, 16, 50))
+      setup()
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+    })
+
+    it('connects Google Calendar and also reminds after meetings', async () => {
+      connectCalendar.mockResolvedValue('tok')
+      fetchTodaysMeetings.mockResolvedValue([{ title: 'Stand-up', end: new Date(2026, 11, 9, 9, 30) }])
+      setup(withProfile({ remind_after_meetings: true }))
+      expect(screen.getByRole('note')).toHaveTextContent('every 60 minutes and after meetings')
+
+      savedToken.mockReturnValue('tok')
+      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      expect(await screen.findByText(/Google Calendar connected · 1 meeting today/)).toBeInTheDocument()
+      await waitFor(() => expect(scheduleAt.mock.calls.some(([d]) => d.getHours() === 9 && d.getMinutes() === 35)).toBe(true))
+    })
+
+    it('counts several meetings', async () => {
+      savedToken.mockReturnValue('tok')
+      fetchTodaysMeetings.mockResolvedValue([{ end: new Date(2026, 11, 9, 9, 30) }, { end: new Date(2026, 11, 9, 11, 30) }])
+      setup(withProfile({ remind_after_meetings: true }))
+      expect(await screen.findByText(/2 meetings today/)).toBeInTheDocument()
+    })
+
+    it('shows calendar errors', async () => {
+      savedToken.mockReturnValue('tok')
+      fetchTodaysMeetings.mockRejectedValue(new Error('Google Calendar session expired. Please connect again.'))
+      setup(withProfile({ remind_after_meetings: true }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
+      expect(screen.getByText('📅 Connect Google Calendar')).toBeInTheDocument()
+    })
+
+    it('shows a refused connection', async () => {
+      connectCalendar.mockRejectedValue(new Error('access_denied'))
+      setup(withProfile({ remind_after_meetings: true }))
+      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
+    })
+
+    it('explains when Google Calendar is not set up', () => {
+      calendarConfigured.mockReturnValue(false)
+      setup(withProfile({ remind_after_meetings: true }))
+      expect(screen.getByText(/isn't set up for this app yet/)).toBeInTheDocument()
+    })
+  })
+
+  it('opens reports and comes back', async () => {
+    api.report.mockResolvedValue(report())
     setup()
-    expect(scheduleAt).not.toHaveBeenCalled()
-    vi.useRealTimers()
+    fireEvent.click(screen.getByText('📊 Reports'))
+    expect(await screen.findByText('🌟 Pip noticed')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('← Back'))
+    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
   })
 
   it('opens settings and saves profile and habit changes', async () => {
@@ -216,77 +307,5 @@ describe('Dashboard', () => {
     expect(onReset).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Cancel'))
     expect(screen.getByText('✅ I did it')).toBeInTheDocument()
-  })
-
-  describe('reminder options', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date(2026, 11, 9, 8, 0)) // Wednesday 08:00
-    })
-    afterEach(() => vi.useRealTimers())
-
-    const withMode = (over) => {
-      const d = dashboard()
-      Object.assign(d.profile, over)
-      return d
-    }
-
-    it('schedules every 90 minutes and shows the next one', () => {
-      setup(withMode({ reminder_mode: 'interval' }))
-      expect(screen.getByRole('note')).toHaveTextContent('every 90 minutes · next at 10:30')
-      expect(scheduleAt).toHaveBeenCalledTimes(5)
-    })
-
-    it('schedules 3 times a day', () => {
-      setup(withMode({ reminder_mode: 'times' }))
-      expect(scheduleAt.mock.calls.map(([d]) => d.getHours())).toEqual([10, 13, 16])
-    })
-
-    it('stops reminding once checked in', () => {
-      setup(dashboard({ today: { workday: true, done_count: 1, skipped: false, checked_in: true } }))
-      expect(screen.queryByRole('note')).not.toBeInTheDocument()
-    })
-
-    it('says when no reminders are left today', () => {
-      vi.setSystemTime(new Date(2026, 11, 9, 16, 50))
-      setup()
-      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
-    })
-
-    it('connects Google Calendar and reminds after meetings', async () => {
-      savedToken.mockReturnValue(null)
-      connectCalendar.mockResolvedValue('tok')
-      fetchTodaysMeetings.mockResolvedValue([{ title: 'Stand-up', end: new Date(2026, 11, 9, 9, 30) }])
-      setup(withMode({ reminder_mode: 'after_meetings' }))
-
-      savedToken.mockReturnValue('tok')
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
-      expect(await screen.findByText(/Google Calendar connected · 1 meeting today/)).toBeInTheDocument()
-      await waitFor(() => expect(scheduleAt.mock.calls.some(([d]) => d.getHours() === 9 && d.getMinutes() === 35)).toBe(true))
-    })
-
-    it('shows calendar errors', async () => {
-      savedToken.mockReturnValue('tok')
-      fetchTodaysMeetings.mockRejectedValue(new Error('Google Calendar session expired. Please connect again.'))
-      setup(withMode({ reminder_mode: 'after_meetings' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
-      expect(screen.getByText('📅 Connect Google Calendar')).toBeInTheDocument()
-    })
-
-    it('shows a refused connection', async () => {
-      savedToken.mockReturnValue(null)
-      connectCalendar.mockRejectedValue(new Error('access_denied'))
-      setup(withMode({ reminder_mode: 'after_meetings' }))
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
-      expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
-    })
-
-    it('explains when Google Calendar is not set up', () => {
-      savedToken.mockReturnValue(null)
-      calendarConfigured.mockReturnValue(false)
-      setup(withMode({ reminder_mode: 'after_meetings' }))
-      expect(screen.getByText(/isn't set up for this app yet/)).toBeInTheDocument()
-      calendarConfigured.mockReturnValue(true)
-    })
   })
 })

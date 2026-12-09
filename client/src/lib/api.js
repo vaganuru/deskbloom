@@ -41,7 +41,7 @@ export const api = {
   updateProfile: (profile) => request('/profile', { method: 'PATCH', body: { profile } }),
   deleteProfile: () => request('/profile', { method: 'DELETE' }),
   updateHabit: (habit) => request('/habit', { method: 'PATCH', body: { habit } }),
-  harvest: () => request('/habit/harvest', { method: 'POST' }),
+  report: (period) => request(`/report?period=${period}`),
   checkIn: (status, note) => request('/check_ins', { method: 'POST', body: { status, note } }),
   addNote: (id, note) => request(`/check_ins/${id}`, { method: 'PATCH', body: { note } }),
   remindAt: (remindAt) => request('/habit/reminder', { method: 'POST', body: { remind_at: remindAt } }),

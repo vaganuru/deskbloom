@@ -67,12 +67,12 @@ describe('api', () => {
     await api.createProfile({}, { kind: 'water' })
     await api.updateProfile({ name: 'x' })
     await api.updateHabit({ duration_minutes: 2 })
-    await api.harvest()
+    await api.report('month')
     await api.addNote(5, 'busy')
     await api.remindAt('2026-12-10T10:00:00Z')
     await api.cancelReminder()
     expect(fetchMock.mock.calls.map(([url, o]) => `${o.method} ${url}`)).toEqual([
-      'POST /api/v1/profile', 'PATCH /api/v1/profile', 'PATCH /api/v1/habit', 'POST /api/v1/habit/harvest',
+      'POST /api/v1/profile', 'PATCH /api/v1/profile', 'PATCH /api/v1/habit', 'GET /api/v1/report?period=month',
       'PATCH /api/v1/check_ins/5', 'POST /api/v1/habit/reminder', 'DELETE /api/v1/habit/reminder',
     ])
   })

@@ -5,6 +5,7 @@ class WeekHistory
     @profile = profile
     @habit = habit
     @today = today
+    @goal = profile.daily_goal
   end
 
   def days
@@ -14,7 +15,7 @@ class WeekHistory
     range.map do |date|
       entries = check_ins.fetch(date, [])
       done = entries.count { |c| c.status == "done" }
-      { date: date.iso8601, weekday: date.strftime("%a"), status: status_for(date, entries, done), done_count: done }
+      { date: date.iso8601, weekday: date.strftime("%a"), status: status_for(date, entries, done), done_count: done, goal: @goal }
     end
   end
 
@@ -30,8 +31,9 @@ class WeekHistory
   private
 
   def status_for(date, entries, done)
-    return "done" if done.positive?
+    return "done" if done >= @goal
     return "skipped" if entries.any? { |c| c.status == "skipped" }
+    return "partial" if done.positive?
     return "today" if date == @today
     return "rest" unless @profile.workday?(date)
     return "rest" if @habit.nil? || date < @profile.created_at.to_date

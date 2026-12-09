@@ -3,7 +3,7 @@ import Minion from './Minion.jsx'
 
 const COLORS = ['#7ccf4c', '#ffd54a', '#ff9aa2', '#6ec6ff', '#b388ff']
 
-export default function Celebration({ companionName, minionsGrown, onGrowAgain, onClose }) {
+export default function Celebration({ companionName, minionsGrown, onClose }) {
   const confetti = useMemo(
     () =>
       Array.from({ length: 40 }, (_, i) => ({
@@ -22,12 +22,10 @@ export default function Celebration({ companionName, minionsGrown, onGrowAgain, 
       <div className="celebration__card card">
         <Minion stage="minion" animation="dance" size={220} />
         <h2>🎉 {companionName} is fully grown! 🎉</h2>
-        <p>You showed up again and again, and look at what we grew together.</p>
-        {minionsGrown > 0 && <p className="muted">Minions grown so far: {minionsGrown}</p>}
-        <div className="row">
-          <button className="btn" onClick={onClose}>Stay with this minion</button>
-          <button className="btn btn--primary" onClick={onGrowAgain}>🌱 Plant a new seed</button>
-        </div>
+        <p>You took every break today. Your body and mind thank you!</p>
+        <p className="muted">Tomorrow I start again as a little seed. 🌱</p>
+        {minionsGrown > 0 && <p className="muted">Fully grown minions so far: {minionsGrown}</p>}
+        <button className="btn btn--primary" onClick={onClose}>Yay! 🎉</button>
       </div>
     </div>
   )

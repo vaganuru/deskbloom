@@ -2,7 +2,7 @@
 
 **Grow a green apple minion, one small habit at a time.**
 
-Mindful Minion is a browser habit companion for remote workers. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes). Your companion **Pip** starts as an apple seed. Every time you click **"I did it"**, Pip grows. When Pip is fully grown, the app celebrates with a ringtone and confetti.
+Mindful Minion is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
 
 Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vitest tests at **99%+ line coverage**.
 
@@ -12,18 +12,20 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 
 | Feature | What it does |
 |---|---|
-| 🌱 **Growing minion** | Pip grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Green Apple Minion** (each one is an original SVG character with CSS animations). |
-| 🎉 **Celebration** | Reaching the last stage plays a celebration ringtone with confetti, then you can **plant a new seed** and count how many minions you've grown. |
-| ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again after your snooze time) · **Not today** (Pip gives you a hug). |
-| 🔔 **Remind me tomorrow** | After "Not today", Pip offers a **browser notification** for tomorrow at your reminder time. |
-| ⏰ **Flexible reminders** | Choose how Pip nudges you: **once a day**, **3 times a day**, **every 90 minutes** (30 to 120 can be set), or **after your meetings** using **Google Calendar**. Reminders only come on workdays, during working hours, and stop once you have checked in. |
-| 📅 **Google Calendar** | Read-only, in the browser only: Pip reads today's meeting end times and nudges you a few minutes after each meeting. Meetings and the Google token never reach the server. |
-| 🗓️ **Made for workdays** | You set your working days and hours first. Check-ins are only open on workdays, with **one answer per day** (one habit, once a day), so growth shows real days of practice. |
+| 🌱 **A new minion every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Green Apple Minion**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
+| ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
+| 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, in the browser only: meetings and the Google token never reach the server). |
+| 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown minion. |
+| 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
+| ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (reminds you again later) · **Not today** (Pip gives you a hug and rests until your next workday). |
+| 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
+| 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
+| 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: you can switch habits only before your first check-in of the day. |
 | 📝 **Reflection note** | Optional: write down why you skipped, so you can see what gets in your way. |
-| ⏱️ **Task timer + music** | One clear instruction, a countdown timer for your chosen duration, and optional calm music. |
-| 🎵 **Generated sounds** | All music (task loop, "I did it" chime, level-up and celebration ringtone) is made live with the **Web Audio API**: no audio files and no licence questions. |
-| 📅 **Your week** | A 7-day strip. Missed workdays show quietly as "Not today", with no streaks and no guilt. |
-| ⚙️ **Settings** | Change habit (past check-ins stay and the minion keeps its growth), duration, working hours, workdays, reminder time, snooze, music, notifications, or start over. |
+| ⏱️ **Task timer + music** | Clear instructions (step by step for stretching), a countdown timer for your chosen duration, and optional calm music. |
+| 🎵 **Generated sounds** | All music and sounds are made live with the **Web Audio API**: no audio files and no licence questions. |
+| 📅 **Your week** | A 7-day strip: fully grown days, days with some breaks, rest days. No streaks and no guilt. |
+| ⚙️ **Settings** | Habit, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
 | 🔒 **No account needed** | Onboarding creates an anonymous profile. The browser keeps a random device token in `localStorage`. No email, no password. |
 | ♿ **Accessible** | ARIA roles and labels, keyboard-friendly buttons, and `prefers-reduced-motion` support. |
 
@@ -39,13 +41,13 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 ```
 minion-app/
 ├── app/
-│   ├── controllers/api/v1/   # profiles, habits, check_ins, reminders, catalog
+│   ├── controllers/api/v1/   # profiles, habits, check_ins, reminders, reports, catalog
 │   ├── models/               # Profile, Habit, CheckIn, HabitCatalog
-│   └── services/             # MinionGrowth (stage rules), CheckInRecorder, WeekHistory
+│   └── services/             # MinionGrowth (daily stages), CheckInRecorder, WeekHistory, HabitReport
 ├── client/                   # React app (Vite)
 │   └── src/
-│       ├── components/       # Minion (SVG), Onboarding, Dashboard, TaskCard, SkipPanel, Celebration, Settings, ...
-│       └── lib/              # api, audio, notifications, time
+│       ├── components/       # Minion (SVG), Onboarding, Dashboard, TaskCard, Reports, Settings, ...
+│       └── lib/              # api, audio, notifications, reminders, googleCalendar, time
 └── spec/                     # RSpec: models, services, request specs
 ```
 
@@ -59,23 +61,20 @@ The React app is built into `public/`, and Rails serves it for every non-API pat
 | POST | `/profile` | Onboarding: create profile and first habit, returns `device_token` |
 | GET / PATCH / DELETE | `/profile` | Dashboard, update settings, delete all data |
 | PATCH | `/habit` | Change duration or switch habit |
-| POST | `/habit/harvest` | Plant a new seed after the minion is fully grown |
 | POST / DELETE | `/habit/reminder` | Schedule or cancel "remind me tomorrow" |
 | GET / POST | `/check_ins` | List, or record `done` / `skipped` |
 | PATCH | `/check_ins/:id` | Add a reflection note |
+| GET | `/report?period=day, week or month` | Well-being report with totals, body & mind, consistency, trend and highlights |
 
 The browser sends its time zone in `X-Time-Zone`, so "today" always matches the user's own day.
 
 ### Growth rules (`app/services/minion_growth.rb`)
 
-| Level | Stage | "I did it" clicks needed |
-|---|---|---|
-| 1 | Apple Seed | 0 |
-| 2 | Sprout | 1 |
-| 3 | Sapling | 3 |
-| 4 | Blossom | 5 |
-| 5 | Baby Green Apple | 7 |
-| 6 | **Green Apple Minion** 🎉 | 10 |
+The daily goal is the number of reminders in your working day (for example 09:00 to 17:00 every 60 minutes is 7 breaks). Pip starts each day as a seed, the last break of the day always makes Pip a **Green Apple Minion**, and the breaks in between are spread over the four middle stages.
+
+| Breaks done (7-break day) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Pip | Seed | Sprout | Sprout | Sapling | Blossom | Blossom | Baby Green Apple | **Green Apple Minion** 🎉 |
 
 ## Getting started
 
@@ -111,21 +110,21 @@ bin/rails server                      # open http://localhost:3000
 3. Create an **OAuth client ID** of type *Web application*, with authorised JavaScript origins `http://localhost:5173` and `http://localhost:3000`.
 4. Copy `client/.env.example` to `client/.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then rebuild (`npm run build`) or restart `npm run dev`.
 
-Without a client ID, the app still works and "after my meetings" falls back to the daily reminder time.
+Without a client ID, the app still works with the regular 45/60/90-minute reminders.
 
-**Demo data:** `bin/rails db:seed` creates a minion that is one click away from fully grown, so you can see the celebration right away.
+**Demo data:** `bin/rails db:seed` creates a profile (every day is a workday) whose minion is one break away from fully grown, plus five full days of history for the reports.
 
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 85 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 108 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 95 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 115 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 85 | 99.6% | 94% |
-| React (Vitest + V8) | 108 | 99.8% | 98% |
+| Rails (RSpec + SimpleCov) | 95 | 99.7% | 98% |
+| React (Vitest + V8) | 115 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

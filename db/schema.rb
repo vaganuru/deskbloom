@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000006) do
   create_table "check_ins", force: :cascade do |t|
     t.integer "habit_id", null: false
     t.date "on_date", null: false
@@ -18,6 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "duration_minutes", default: 0, null: false
     t.index ["habit_id", "on_date"], name: "index_check_ins_on_habit_id_and_on_date"
     t.index ["habit_id"], name: "index_check_ins_on_habit_id"
   end
@@ -27,8 +28,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
     t.string "kind", null: false
     t.integer "duration_minutes", null: false
     t.boolean "active", default: true, null: false
-    t.integer "growth_points", default: 0, null: false
-    t.integer "generation", default: 1, null: false
     t.integer "minions_grown", default: 0, null: false
     t.datetime "remind_at"
     t.datetime "created_at", null: false
@@ -44,15 +43,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
     t.string "work_start", default: "09:00", null: false
     t.string "work_end", default: "17:00", null: false
     t.string "workdays", default: "1,2,3,4,5", null: false
-    t.string "reminder_time", default: "10:00", null: false
     t.integer "snooze_minutes", default: 15, null: false
     t.boolean "music_enabled", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "reminder_mode", default: "daily", null: false
-    t.integer "reminder_interval_minutes", default: 90, null: false
-    t.string "reminder_times", default: "10:00,13:00,16:00", null: false
+    t.integer "reminder_interval_minutes", default: 60, null: false
     t.integer "meeting_buffer_minutes", default: 5, null: false
+    t.boolean "remind_after_meetings", default: false, null: false
+    t.boolean "sounds_enabled", default: true, null: false
     t.index ["device_token"], name: "index_profiles_on_device_token", unique: true
   end
 

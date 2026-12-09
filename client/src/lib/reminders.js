@@ -1,36 +1,27 @@
 import { atTime } from './time.js'
 
-export const REMINDER_MODES = [
-  { value: 'daily', label: 'Once a day' },
-  { value: 'times', label: '3 times a day' },
-  { value: 'interval', label: 'Every 90 minutes' },
-  { value: 'after_meetings', label: 'After my meetings (Google Calendar)' },
-]
+export const REMINDER_INTERVALS = [45, 60, 90]
 
-// Today's reminder times (Dates) still ahead of `now`, only on workdays and inside working hours.
-// `meetings` is a list of { end: Date } from Google Calendar (after_meetings mode).
+// Reminder times in a working day: every `interval` minutes after the start, before the end.
+export function reminderSlots(workStart, workEnd, interval) {
+  const [sh, sm] = workStart.split(':').map(Number)
+  const [eh, em] = workEnd.split(':').map(Number)
+  const slots = []
+  for (let m = sh * 60 + sm + interval; m < eh * 60 + em; m += interval) {
+    slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  }
+  return slots
+}
+
+// Today's reminder times (Dates) still ahead of `now`: the regular slots, plus a nudge
+// after each meeting when that's switched on. Workdays and working hours only.
 export function reminderSchedule(profile, now = new Date(), meetings = []) {
   if (!profile.workdays.includes(now.getDay())) return []
   const start = atTime(profile.work_start, now)
   const end = atTime(profile.work_end, now)
-  let times = []
-
-  switch (profile.reminder_mode) {
-    case 'times':
-      times = profile.reminder_times.map((t) => atTime(t, now))
-      break
-    case 'interval': {
-      const step = profile.reminder_interval_minutes * 60_000
-      for (let t = start.getTime() + step; t < end.getTime(); t += step) times.push(new Date(t))
-      break
-    }
-    case 'after_meetings':
-      times = meetings.map((m) => new Date(m.end.getTime() + profile.meeting_buffer_minutes * 60_000))
-      // No meetings (or calendar not connected): fall back to the daily reminder.
-      if (times.length === 0) times = [atTime(profile.reminder_time, now)]
-      break
-    default:
-      times = [atTime(profile.reminder_time, now)]
+  const times = profile.reminder_slots.map((t) => atTime(t, now))
+  if (profile.remind_after_meetings) {
+    meetings.forEach((m) => times.push(new Date(m.end.getTime() + profile.meeting_buffer_minutes * 60_000)))
   }
 
   const seen = new Set()
@@ -41,14 +32,6 @@ export function reminderSchedule(profile, now = new Date(), meetings = []) {
 }
 
 export function describeReminders(profile) {
-  switch (profile.reminder_mode) {
-    case 'times':
-      return `at ${profile.reminder_times.join(', ')}`
-    case 'interval':
-      return `every ${profile.reminder_interval_minutes} minutes`
-    case 'after_meetings':
-      return `${profile.meeting_buffer_minutes} min after each meeting`
-    default:
-      return `once a day at ${profile.reminder_time}`
-  }
+  const base = `every ${profile.reminder_interval_minutes} minutes`
+  return profile.remind_after_meetings ? `${base} and after meetings` : base
 }
