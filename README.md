@@ -1,8 +1,8 @@
-# 🍏 Mindful Minion
+# 🍏 DeskBloom
 
 **Grow a green apple minion, one small habit at a time.**
 
-Mindful Minion is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
+DeskBloom is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
 
 Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vitest tests at **99%+ line coverage**.
 

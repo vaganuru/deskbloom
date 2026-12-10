@@ -1,4 +1,4 @@
-# Puts Mindful Minion online with a free Cloudflare quick tunnel.
+# Puts DeskBloom online with a free Cloudflare quick tunnel.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\share.ps1
 #
@@ -66,7 +66,7 @@ if (-not $url) {
 }
 
 Write-Host ''
-Write-Host "Mindful Minion is online: $url" -ForegroundColor Green
+Write-Host "DeskBloom is online: $url" -ForegroundColor Green
 Write-Host '(A new link can take up to a minute before it opens.)'
 Set-Content -Path log/share-url.txt -Value $url
 
