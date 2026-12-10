@@ -39,7 +39,7 @@ let quitting = false
 
 // One DeskBloom at a time: starting it again just shows the open one.
 if (!app.requestSingleInstanceLock()) app.quit()
-app.on('second-instance', () => showMain())
+app.on('second-instance', () => bringMainToFront())
 
 // Smoke tests capture window pictures; software drawing keeps that steady on any machine.
 if (process.env.DESKBLOOM_SMOKE) app.disableHardwareAcceleration()
@@ -105,6 +105,19 @@ function showMain() {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+}
+
+// Windows keeps a newly started app behind the window that started it (such as the
+// installer's Finish page). Pin the window on top for a moment so it comes to the front.
+function bringMainToFront() {
+  showMain()
+  mainWindow.setAlwaysOnTop(true)
+  mainWindow.moveTop()
+  app.focus({ steal: true })
+  mainWindow.focus()
+  setTimeout(() => {
+    if (!mainWindow.isDestroyed()) mainWindow.setAlwaysOnTop(false)
+  }, 1500)
 }
 
 function pipPosition() {
@@ -312,7 +325,12 @@ app.whenReady().then(() => {
   createPip()
   createTray()
   // Opened by the user: show the full app, so they always see that DeskBloom started.
-  if (!startedAtLogin) showMain()
+  if (!startedAtLogin) {
+    showMain()
+    // Again once the page is ready and the installer has closed.
+    mainWindow.webContents.once('did-finish-load', bringMainToFront)
+    setTimeout(bringMainToFront, 2500)
+  }
   // The first time, say where Pip lives; a small window in a corner is easy to miss.
   if (!settings.toldWherePipIs && Notification.isSupported()) {
     settings.toldWherePipIs = true
