@@ -42,7 +42,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "DeskBloom"
+      "shortcutName": "DeskBloom",
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true
     },
     "linux": {
       "icon": "build/icon.png",

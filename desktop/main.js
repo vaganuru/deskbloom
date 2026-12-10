@@ -1,7 +1,7 @@
 // DeskBloom for Windows and Linux: Pip sits in a corner of the screen, always on top,
 // and the full app opens in its own window. Both windows show the DeskBloom web app
 // from the server (DESKBLOOM_URL, or the address saved in settings.json).
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, screen, shell } = require('electron')
+const { app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, screen, shell } = require('electron')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -22,6 +22,9 @@ const {
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json')
 const ICON = path.join(__dirname, 'build', 'icon.png')
 const RETRY_MS = 30_000
+// Started with the computer: only Pip appears. Started by the user: the full app opens too.
+const AT_LOGIN_FLAG = '--hidden'
+const startedAtLogin = process.argv.includes(AT_LOGIN_FLAG)
 const CORNER_LABELS = { 'bottom-right': 'Bottom right', 'bottom-left': 'Bottom left', 'top-right': 'Top right', 'top-left': 'Top left' }
 
 // A shared installer carries the server address in server.json (see "Share with testers" in the README).
@@ -166,7 +169,7 @@ const linuxAutostartFile = () => path.join(os.homedir(), '.config', 'autostart',
 
 function startsAtLogin() {
   if (process.platform === 'linux') return fs.existsSync(linuxAutostartFile())
-  return app.getLoginItemSettings().openAtLogin
+  return app.getLoginItemSettings({ args: [AT_LOGIN_FLAG] }).openAtLogin
 }
 
 function setStartAtLogin(on) {
@@ -177,7 +180,7 @@ function setStartAtLogin(on) {
       fs.writeFileSync(file, linuxAutostartEntry(process.env.APPIMAGE || process.execPath))
     } else if (fs.existsSync(file)) fs.rmSync(file)
   } else {
-    app.setLoginItemSettings({ openAtLogin: on })
+    app.setLoginItemSettings({ openAtLogin: on, args: [AT_LOGIN_FLAG] })
   }
   refreshMenus()
 }
@@ -308,11 +311,18 @@ app.whenReady().then(() => {
   createMain()
   createPip()
   createTray()
-  // The first time, open the full app too, so a new user can plant their seed.
-  if (!settings.welcomed) {
-    settings.welcomed = true
+  // Opened by the user: show the full app, so they always see that DeskBloom started.
+  if (!startedAtLogin) showMain()
+  // The first time, say where Pip lives; a small window in a corner is easy to miss.
+  if (!settings.toldWherePipIs && Notification.isSupported()) {
+    settings.toldWherePipIs = true
     save()
-    showMain()
+    const corner = settings.corner.replace('-', ' ')
+    new Notification({
+      title: 'Pip is on your screen 🍏',
+      body: `Look in the ${corner} corner. Click Pip to open DeskBloom, drag the bar above Pip to move it, right-click for options.`,
+      icon: ICON,
+    }).show()
   }
   if (process.env.DESKBLOOM_SMOKE) smokeTest(process.env.DESKBLOOM_SMOKE)
 })

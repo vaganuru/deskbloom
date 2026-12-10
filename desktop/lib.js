@@ -85,7 +85,7 @@ function isInternal(target, server) {
 
 // Linux has no built-in "start at login" switch, so we write a standard autostart entry.
 function linuxAutostartEntry(execPath) {
-  return ['[Desktop Entry]', 'Type=Application', 'Name=DeskBloom', 'Comment=Little breaks with Pip', `Exec="${execPath}"`, 'X-GNOME-Autostart-enabled=true', ''].join('\n')
+  return ['[Desktop Entry]', 'Type=Application', 'Name=DeskBloom', 'Comment=Little breaks with Pip', `Exec="${execPath}" --hidden`, 'X-GNOME-Autostart-enabled=true', ''].join('\n')
 }
 
 module.exports = {

@@ -50,7 +50,7 @@ test('keeps only DeskBloom pages inside the app', () => {
 test('writes a Linux autostart entry', () => {
   const entry = linuxAutostartEntry('/opt/DeskBloom/deskbloom')
   assert.match(entry, /^\[Desktop Entry\]/)
-  assert.match(entry, /Exec="\/opt\/DeskBloom\/deskbloom"/)
+  assert.match(entry, /Exec="\/opt\/DeskBloom\/deskbloom" --hidden/)
 })
 
 test('cleans up server addresses people paste', () => {
