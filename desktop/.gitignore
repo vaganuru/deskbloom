@@ -1,3 +1,4 @@
 node_modules/
 dist/
-server.json
+# The DeskBloom app, built from ../client by "npm run build:web"
+web/

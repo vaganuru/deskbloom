@@ -4,13 +4,8 @@ on:
   pull_request:
   push:
     branches: [ main ]
-  # "Run workflow" on GitHub builds desktop installers for testers, with the server address built in.
+  # "Run workflow" on GitHub builds the desktop installers for testers.
   workflow_dispatch:
-    inputs:
-      server_url:
-        description: "DeskBloom server address for the desktop installers (optional)"
-        required: false
-        default: ""
 
 jobs:
   backend:
@@ -81,17 +76,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache-dependency-path: |
+            desktop/package-lock.json
+            client/package-lock.json
+      - name: Install the app the desktop carries
+        run: npm ci
+        working-directory: client
       - run: npm ci
       - name: Test the desktop helpers
         run: npm test
-      - name: Build in the server address
-        if: ${{ inputs.server_url != '' }}
-        shell: bash
-        env:
-          SERVER_URL: ${{ inputs.server_url }}
-        run: npm run share -- "$SERVER_URL"
-      - name: Build the installers
+      - name: Build the installers (the app inside, no server needed)
         run: npm run ${{ matrix.dist }}
       - uses: actions/upload-artifact@v4
         with:

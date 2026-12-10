@@ -34,7 +34,7 @@ function FullApp() {
       }
       setError(null)
     } catch (e) {
-      setError(e.message || t('Could not reach the server'))
+      setError(e.message || t('Pip could not wake up. Please try again.'))
     } finally {
       setLoading(false)
     }

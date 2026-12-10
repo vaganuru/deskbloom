@@ -25,15 +25,14 @@ function onSomeScreen(position, workAreas, size = PIP_SIZE) {
   )
 }
 
-const LOCAL_SERVER = 'http://localhost:3000'
-// serverUrl stays empty until someone picks one, so a built-in address (server.json) can apply.
-const DEFAULTS = { serverUrl: null, corner: 'bottom-right', position: null, pipHidden: false }
+const DEFAULTS = { corner: 'bottom-right', position: null, pipHidden: false }
 
 // Settings live in a small JSON file in the app's user-data folder.
 function loadSettings(file) {
   try {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
     const settings = { ...DEFAULTS, ...saved }
+    delete settings.serverUrl // from the versions that needed a server
     if (!CORNERS.includes(settings.corner)) settings.corner = DEFAULTS.corner
     return settings
   } catch {
@@ -46,38 +45,34 @@ function saveSettings(file, settings) {
   fs.writeFileSync(file, JSON.stringify(settings, null, 2))
 }
 
-// Checks an address and keeps only its origin, e.g. "https://bloom.example.test".
-function cleanServerUrl(raw) {
-  const text = String(raw || '').trim()
-  let url
-  try {
-    url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`)
-  } catch {
-    throw new Error(`"${text}" is not a web address`)
-  }
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`DeskBloom needs an http or https address, not ${text}`)
-  return url.origin
-}
+// The DeskBloom app ships inside the desktop app and is served from app://deskbloom/.
+const APP_ORIGIN = 'app://deskbloom'
 
-// The address that comes with a shared installer (server.json, written when it was built).
-function bundledServerUrl(file) {
+// The file for a requested path inside the app folder. Paths that try to leave the
+// folder, and paths that are not files (such as "/" or "/?view=corner"), get index.html.
+function webFile(root, pathname) {
+  const base = path.resolve(root)
+  const index = path.join(base, 'index.html')
+  let relative
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8')).serverUrl || null
+    relative = decodeURIComponent(pathname || '/')
   } catch {
-    return null
+    return index
   }
-}
-
-// The server's address: DESKBLOOM_URL first, then the one picked in the app,
-// then the one built into the installer, and finally this computer.
-function serverUrl(env, settings, bundled = null) {
-  return cleanServerUrl(env.DESKBLOOM_URL || settings.serverUrl || bundled || LOCAL_SERVER)
+  const file = path.resolve(base, '.' + path.posix.normalize('/' + relative.replace(/\\/g, '/')))
+  if (!file.startsWith(base + path.sep)) return index
+  try {
+    return fs.statSync(file).isFile() ? file : index
+  } catch {
+    return index
+  }
 }
 
 // Only DeskBloom's own pages open inside the app; every other link opens in the browser.
-function isInternal(target, server) {
+function isInternal(target) {
   try {
-    return new URL(target).origin === new URL(server).origin
+    const url = new URL(target)
+    return `${url.protocol}//${url.host}` === APP_ORIGIN
   } catch {
     return false
   }
@@ -92,14 +87,12 @@ module.exports = {
   CORNERS,
   PIP_SIZE,
   DEFAULTS,
-  LOCAL_SERVER,
+  APP_ORIGIN,
   cornerPosition,
   onSomeScreen,
   loadSettings,
   saveSettings,
-  cleanServerUrl,
-  bundledServerUrl,
-  serverUrl,
+  webFile,
   isInternal,
   linuxAutostartEntry,
 }

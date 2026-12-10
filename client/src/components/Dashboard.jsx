@@ -40,7 +40,7 @@ const focusLabel = (m) => (m < 60 ? t('{n} min', { n: m }) : plural(m / 60, '{n}
 const clock = (d) => d.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
 
 export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
-  // testMode comes from the server: true in development, off in production unless enabled.
+  // testMode comes from the engine: true in development and tester builds, off in release builds.
   const { profile, habit, minion, today, history } = dashboard
   const [view, setView] = useState('home')
   const [animation, setAnimation] = useState('idle')

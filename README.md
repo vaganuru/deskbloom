@@ -2,9 +2,11 @@
 
 **Grow Pip, a little green apple buddy, one small habit at a time.**
 
-DeskBloom is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Crowned Apple** by the end of your day, with a celebration ringtone and confetti.
+DeskBloom is a habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Crowned Apple** by the end of your day, with a celebration ringtone and confetti.
 
-Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vitest tests at **99%+ line coverage**.
+**Private by design:** everything DeskBloom knows stays on your own device. It needs no account and no server, and works offline.
+
+Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Electron**, and the original **Ruby on Rails 8** API kept for a future optional sync. Tested with Vitest and RSpec at **99%+ line coverage**.
 
 ---
 
@@ -14,11 +16,11 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 |---|---|
 | 🌱 **A new Pip every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Crowned Apple**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
 | ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
-| 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, in the browser only: meetings and the Google token never reach the server). |
+| 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, on the device only: meetings and the Google token never leave it). |
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown day. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (the card shows "Snoozed until …", other reminders wait, and the reminder comes back after your snooze time; it survives a page reload and can be cancelled) · **Not today** (Pip gives you a hug and rests until your next workday). |
-| ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The server enforces the same rule. |
+| ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The app's engine enforces the same rule. |
 | 🍏 **Pip does the break with you** | While the break timer runs, Pip acts out the same habit: sips from a little glass of water, stretches, marches along on a walk, closes their eyes for an eye break, or breathes in and out with a "Breathe in… Hold… Breathe out" count. |
 | 👋 **Tap Pip** | Tap Pip for a wiggle, a soft "boop" (muted with sounds) and a short line that fits the moment: Pip's stage, your habit and the time of day. |
 | 🌳 **Pip's orchard** | Every day Pip grows fully, a little Pip is planted in the orchard. It shows only the good days, with no streaks to lose. |
@@ -29,7 +31,8 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 🔠 **Comfort settings** | Larger text and calmer motion (no bouncing or moving animations), saved on the device. The app also follows the system's "reduce motion" setting. |
 | 🌍 **7 languages** | English (default), German, French, Italian, Spanish, Hindi and Telugu. Pick one in Settings → Comfort & language. Every screen, Pip's lines, the habits, the reports and error messages are translated; a test fails if any text is missing in any language. |
 | 📲 **Installable** | A web app manifest, a Pip app icon and a small service worker, so DeskBloom can be installed from the browser and opens from the home screen or desktop like an app. |
-| 🖥️ **Pip on your desktop** | A desktop app for Windows and Ubuntu (Electron). Pip sits in a corner of the screen, always on top, shows today's progress (🌱 2/7), and waves with a system notification when a break is due. Click Pip to open DeskBloom; drag the little bar to move Pip; right-click for the menu. |
+| 📴 **Works offline, private by design** | Profile, habits, breaks and reports live only on the device (in `localStorage`). DeskBloom's engine runs inside the app, so there is no server to keep online and nothing leaves the device. |
+| 🖥️ **Pip on your desktop** | A desktop app for Windows and Ubuntu (Electron), with the whole app inside: no server, no internet needed. Pip sits in a corner of the screen, always on top, shows today's progress (🌱 2/7), and waves with a system notification when a break is due. Click Pip to open DeskBloom; drag the little bar to move Pip; right-click for the menu. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
@@ -39,14 +42,15 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 📅 **Your week** | A 7-day strip: fully grown days, days with some breaks, rest days. No streaks and no guilt. |
 | 🌬️ **Five screen-friendly habits** | Drink water, Stretch (step by step), Short walk, Rest your eyes, and **Deep breathing** (a 1-minute calming breath for long screen days, counted under "mind" in the reports). |
 | ⚙️ **Settings** | Habit cards with tick boxes, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
-| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, shorten the wait between breaks to 1, 2 or 5 minutes, add 30 days of sample history for the reports, or reset today. On in development; in production only with `ENABLE_TEST_MODE=1`. |
-| 🔒 **No account needed** | Onboarding creates an anonymous profile. The browser keeps a random device token in `localStorage`. No email, no password. |
+| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, shorten the wait between breaks to 1, 2 or 5 minutes, add 30 days of sample history for the reports, or reset today. On in development and in tester builds (`vite build --mode tester`, which sets `VITE_TEST_MODE=1`); off in a plain `npm run build`. |
+| 🔒 **No account needed** | Onboarding creates an anonymous profile on the device. No email, no password, no server. |
 | ♿ **Accessible** | ARIA roles and labels, keyboard-friendly buttons, and `prefers-reduced-motion` support. |
 
 ## Tech stack
 
-- **Backend:** Ruby 3.4, Rails 8.1 (API mode), SQLite, `rack-cors`
-- **Frontend:** React 19, Vite 8, plain CSS, Web Audio API, Notifications API
+- **App:** React 19, Vite 8, plain CSS, Web Audio API, Notifications API, and an on-device engine (`client/src/engine`) that keeps all data in `localStorage`
+- **Desktop:** Electron (Windows NSIS installer, Ubuntu AppImage and .deb)
+- **Server (optional):** Ruby 3.4, Rails 8.1 (API mode), SQLite. It serves the web version's files; the app no longer calls its API, which stays for a future optional sync
 - **Testing:** RSpec, FactoryBot, Shoulda Matchers, SimpleCov · Vitest, React Testing Library, V8 coverage
 - **Quality:** RuboCop (Rails Omakase), Brakeman, bundler-audit, GitHub Actions CI
 
@@ -61,13 +65,19 @@ deskbloom/
 ├── client/                   # React app (Vite)
 │   └── src/
 │       ├── components/       # Minion (Pip's SVG), Onboarding, Dashboard, TaskCard, Reports, Settings, ...
-│       └── lib/              # api, audio, notifications, reminders, googleCalendar, time
+│       ├── engine/           # on-device engine: profile rules, growth, check-ins, week, orchard, reports
+│       └── lib/              # api (calls the engine), audio, notifications, reminders, googleCalendar, time
+├── desktop/                  # Electron app; carries the built React app in web/
 └── spec/                     # RSpec: models, services, request specs
 ```
 
-The React app is built into `public/`, and Rails serves it for every non-API path, so production runs as **one app on one port**.
+### On-device engine (`client/src/engine`)
 
-### API (all JSON, under `/api/v1`, authenticated with the `X-Device-Token` header)
+The app's requests (`api.dashboard()`, `api.checkIn('done')`, …) are answered by the engine on the device, not over the network. It follows the same routes and rules as the Rails API below (the tests in `engine.test.js` mirror the RSpec request specs), and stores the profile, habits and check-ins as one JSON entry, `deskbloom-data`, in `localStorage`. Dates use the device's own time zone; in test mode the simulated clock decides what "today" is.
+
+The React app can still be built into `public/` and served by Rails as a plain website.
+
+### Rails API (kept for a future optional sync; all JSON, under `/api/v1`, authenticated with the `X-Device-Token` header)
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -143,7 +153,7 @@ Open the app in development and scroll to **🧪 Test mode** at the bottom of th
 
 ## Share it online (Cloudflare Tunnel)
 
-To let testers open the app in their own browser, run it on your computer and share it through a free **Cloudflare quick tunnel**. No Cloudflare account is needed.
+To let testers open the web version in their own browser, run it on your computer and share it through a free **Cloudflare quick tunnel**. No Cloudflare account is needed. The server only hands out the app's files: each tester's data stays in their own browser.
 
 1. Install the tunnel tool once: `winget install Cloudflare.cloudflared`
 2. Run:
@@ -159,20 +169,20 @@ Good to know:
 
 - Each run gives a **new link**. For a permanent address, use a named Cloudflare Tunnel with your own domain.
 - **Test mode stays on** by default so testers can jump between days. Add `-NoTestMode` to hide it.
-- Data is kept in `storage/production.sqlite3` on your computer, separate from development data.
+- Testers' data stays in their own browser; nothing is stored on your computer.
 - The link is https, so browser notifications work for testers too.
 
 ## Tests and coverage
 
 ```bash
 bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 220 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # app and engine: 280 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
-| React (Vitest + V8) | 220 | 100% | 97.5% |
+| React + engine (Vitest + V8) | 280 | 99.9% | 96.4% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 
@@ -180,45 +190,40 @@ CI fails if backend line coverage drops below 95%, or frontend line coverage bel
 
 **Download:** [DeskBloom 1.1.0 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.1.0): Windows installer, Ubuntu .deb and AppImage.
 
-The `desktop/` folder is a small Electron app with two windows that show the same DeskBloom web app:
+The `desktop/` folder is a small Electron app. It carries the DeskBloom app inside (built from `client/` into `desktop/web/`) and serves it from `app://deskbloom/`, so it needs **no server and no internet**: each person's data stays on their own computer. Two windows show the app:
 
 - **Corner Pip** (`/?view=corner`): a see-through, always-on-top window in a corner of the screen. Click Pip to open DeskBloom, drag the bar above Pip to move it (the spot is remembered), right-click for the menu.
 - **DeskBloom**: the full app in its own window. Closing it keeps Pip running in the corner.
 - **Tray menu**: open DeskBloom, show or hide Pip, move Pip to another corner, start with the computer, quit.
 
-In the desktop app the corner Pip sends the reminders (a wave, a system notification and the soft chime), so they don't come twice. The two windows share the same device, so a break done in the full app updates Pip straight away.
+In the desktop app the corner Pip sends the reminders (a wave, a system notification and the soft chime), so they don't come twice. The two windows share the same saved data, so a break done in the full app updates Pip straight away.
 
 ```bash
-cd desktop
+cd client && npm install && cd ../desktop
 npm install
-npm start                      # needs DeskBloom running, by default on http://localhost:3000
-DESKBLOOM_URL=https://your-server npm start
-npm test                       # helper tests (corner position, settings, autostart)
-npm run dist:win               # Windows installer: dist/DeskBloom Setup 1.0.0.exe
+npm start                      # builds the app into web/ and starts DeskBloom
+npm test                       # helper tests (corner position, settings, app files, autostart)
+npm run dist:win               # Windows installer: dist/DeskBloom Setup <version>.exe
 npm run dist:linux             # Ubuntu: AppImage and .deb (build this on Linux)
 ```
 
-- **Server address:** right-click Pip → **Change server address…** and paste the link (DeskBloom checks it answers first). `DESKBLOOM_URL` also works for developers.
+The desktop builds are tester builds, with test mode on (`client/.env.tester`).
 
 ### Share with testers
 
-1. Keep DeskBloom running and reachable, for example with the Cloudflare tunnel (see "Share it online").
-2. Build the address into the installers, so testers don't have to type it:
-   - **Windows, on this computer:** `cd desktop`, `npm run share -- https://your-link.trycloudflare.com`, then `npm run dist:win`. The installer is `desktop/dist/DeskBloom Setup 1.0.0.exe`.
-   - **Windows and Ubuntu, on GitHub:** Actions → CI → **Run workflow**, paste the link into "DeskBloom server address", run. The installers are under the run's **Artifacts**.
-3. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Ubuntu: `sudo apt install ./deskbloom-desktop_1.0.0_amd64.deb`, or make the AppImage executable and run it.
-4. If the link changes (a quick tunnel gets a new address when it restarts), testers right-click Pip → **Change server address…** and paste the new one.
+1. Build the installers: `npm run dist:win` on Windows, or on GitHub: Actions → CI → **Run workflow**. The installers are under the run's **Artifacts**.
+2. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
+3. That's all: no server to keep running and no link that can change.
 - **Installers from CI:** every push builds the Windows installer and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
 - **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
 - **Ubuntu tray icon:** GNOME needs the "AppIndicator" extension to show tray icons (Ubuntu includes it). Pip in the corner works either way.
 
 ## Translations
 
-The English text is the key in both apps, so code stays readable: `t('Next')` in React and `Lingo.t("Drink water")` in Rails.
+The English text is the key, so code stays readable: `t('Next')`.
 
-- Browser text: `client/src/locales/<language>.json`
-- Server text (habits, growth stages, reports, errors): `config/lingo/<language>.yml`
-- The app sends the chosen language in the `X-Language` header.
+- All app text, including habits, growth stages, reports and messages from the engine: `client/src/locales/<language>.json`. Texts kept as data use `mark('…')` and are translated where they are shown.
+- The Rails API keeps its own copy in `config/lingo/<language>.yml`.
 - `client/src/locales/locales.test.js` and `spec/models/lingo_spec.rb` check that every text exists in every language, with the same `{placeholders}`.
 
 The translations were written with AI help. Before a public release, ask a native speaker to review each language.

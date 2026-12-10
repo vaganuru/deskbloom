@@ -19,7 +19,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.{js,jsx}'],
-      exclude: ['src/main.jsx', 'src/setupTests.js', 'src/**/*.test.{js,jsx}'],
+      exclude: ['src/main.jsx', 'src/setupTests.js', 'src/engine/testHelpers.js', 'src/**/*.test.{js,jsx}'],
       thresholds: { lines: 85, functions: 80, branches: 75, statements: 85 },
     },
   },

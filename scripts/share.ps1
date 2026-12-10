@@ -26,7 +26,8 @@ foreach ($tool in 'ruby', 'npm', 'cloudflared') {
 Write-Host '1/4 Building the React app...'
 Push-Location client
 if (-not (Test-Path node_modules)) { npm install --silent | Out-Null }
-npm run build --silent | Out-Null
+# Test mode lives in the app now (it keeps its data on each tester's device).
+if ($NoTestMode) { npm run build --silent | Out-Null } else { npm run build --silent -- --mode tester | Out-Null }
 Pop-Location
 
 Write-Host '2/4 Preparing the database...'
