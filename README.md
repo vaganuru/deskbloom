@@ -42,7 +42,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 ## Architecture
 
 ```
-minion-app/
+deskbloom/
 ├── app/
 │   ├── controllers/api/v1/   # profiles, habits, check_ins, reminders, reports, catalog
 │   ├── models/               # Profile, Habit, CheckIn, HabitCatalog
