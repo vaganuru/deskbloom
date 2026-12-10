@@ -178,7 +178,7 @@ CI fails if backend line coverage drops below 95%, or frontend line coverage bel
 
 ## Desktop app (Windows and Ubuntu)
 
-**Download:** [DeskBloom 1.0.0 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.0.0): Windows installer, Ubuntu .deb and AppImage.
+**Download:** [DeskBloom 1.1.0 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.1.0): Windows installer, Ubuntu .deb and AppImage.
 
 The `desktop/` folder is a small Electron app with two windows that show the same DeskBloom web app:
 

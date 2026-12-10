@@ -1,7 +1,7 @@
 {
   "name": "deskbloom-desktop",
   "productName": "DeskBloom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DeskBloom on your desktop: Pip sits in a corner of the screen and reminds you to take little breaks.",
   "homepage": "https://github.com/vaganuru/deskbloom",
   "license": "MIT",
