@@ -109,7 +109,7 @@ describe('App', () => {
     channel.onmessage = heard
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('🔊'))
+    await user.click(await screen.findByLabelText('Mute sounds'))
     await waitFor(() => expect(heard).toHaveBeenCalled())
     channel.close()
     localStorage.removeItem('mindful-minion-device-token')

@@ -211,7 +211,6 @@
   "⏰ Snoozed until {time}": "⏰ {time} तक स्नूज़",
   "⏳ Nice work! Pip is growing. Your next break opens at {time}": "⏳ बहुत बढ़िया! पिप बढ़ रहा है। आपका अगला ब्रेक {time} बजे खुलेगा",
   "▶ Start {n}-min timer": "▶ {n} मिनट का टाइमर शुरू करें",
-  "⚙️ Settings": "⚙️ सेटिंग्स",
   "✅ I did it": "✅ मैंने कर लिया",
   "🌙 Today is your day off. Pip is resting too. See you on your next workday!": "🌙 आज आपकी छुट्टी है। पिप भी आराम कर रहा है। अगले काम के दिन मिलते हैं!",
   "🌟 {name} noticed": "🌟 {name} ने देखा",
@@ -228,7 +227,6 @@
   "📈 {n}% more breaks than the day before.": "📈 पिछले दिन से {n}% ज़्यादा ब्रेक।",
   "📈 {n}% more breaks than the month before.": "📈 पिछले महीने से {n}% ज़्यादा ब्रेक।",
   "📈 {n}% more breaks than the week before.": "📈 पिछले हफ़्ते से {n}% ज़्यादा ब्रेक।",
-  "📊 Reports": "📊 रिपोर्ट",
   "📊 Your well-being report": "📊 आपकी सेहत रिपोर्ट",
   "📝 Your reflections": "📝 आपके विचार",
   "🔇 Music off": "🔇 संगीत बंद",
@@ -242,5 +240,6 @@
   "Hold…": "रोकें…",
   "Open DeskBloom to plant your seed 🌱": "अपना बीज बोने के लिए DeskBloom खोलें 🌱",
   "Drag to move": "हटाने के लिए खींचें",
-  "Open DeskBloom": "DeskBloom खोलें"
+  "Open DeskBloom": "DeskBloom खोलें",
+  "Menu": "मेन्यू"
 }

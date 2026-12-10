@@ -8,6 +8,8 @@ import WeekStrip from './WeekStrip.jsx'
 import Settings from './Settings.jsx'
 import Reports from './Reports.jsx'
 import Orchard from './Orchard.jsx'
+import LanguageMenu from './LanguageMenu.jsx'
+import { ChartIcon, GearIcon, SoundOffIcon, SoundOnIcon } from './Icons.jsx'
 import { api } from '../lib/api.js'
 import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { activityText, breathPhase, pickLine, pipLines } from '../lib/pip.js'
@@ -314,13 +316,24 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     <main className="dashboard">
       <header className="topbar">
         <span>{greeting}</span>
-        <span className="row">
-          <button className="btn btn--ghost" onClick={toggleSounds} aria-pressed={!sounds} aria-label={sounds ? t('Mute sounds') : t('Turn sounds on')}>
-            {sounds ? '🔊' : '🔇'}
+        <nav className="topbar__actions" aria-label={t('Menu')}>
+          <button
+            className="icon-btn"
+            onClick={toggleSounds}
+            aria-pressed={!sounds}
+            aria-label={sounds ? t('Mute sounds') : t('Turn sounds on')}
+            title={sounds ? t('Mute sounds') : t('Turn sounds on')}
+          >
+            {sounds ? <SoundOnIcon /> : <SoundOffIcon />}
           </button>
-          <button className="btn btn--ghost" onClick={() => setView('reports')}>{t('📊 Reports')}</button>
-          <button className="btn btn--ghost" onClick={() => setView('settings')} aria-label={t('Open settings')}>{t('⚙️ Settings')}</button>
-        </span>
+          <LanguageMenu />
+          <button className="icon-btn" onClick={() => setView('reports')} aria-label={t('Reports')} title={t('Reports')}>
+            <ChartIcon />
+          </button>
+          <button className="icon-btn" onClick={() => setView('settings')} aria-label={t('Open settings')} title={t('Settings')}>
+            <GearIcon />
+          </button>
+        </nav>
       </header>
 
       {isSimulated() && <p className="test-banner">🧪 Test mode: pretending it's {describeTime(now())}</p>}

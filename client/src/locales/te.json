@@ -211,7 +211,6 @@
   "⏰ Snoozed until {time}": "⏰ {time} వరకు స్నూజ్",
   "⏳ Nice work! Pip is growing. Your next break opens at {time}": "⏳ బాగా చేశారు! పిప్ పెరుగుతోంది. మీ తదుపరి బ్రేక్ {time}కి తెరుచుకుంటుంది",
   "▶ Start {n}-min timer": "▶ {n} నిమిషాల టైమర్ ప్రారంభించండి",
-  "⚙️ Settings": "⚙️ సెట్టింగ్స్",
   "✅ I did it": "✅ నేను చేశాను",
   "🌙 Today is your day off. Pip is resting too. See you on your next workday!": "🌙 ఈరోజు మీకు సెలవు. పిప్ కూడా విశ్రాంతి తీసుకుంటోంది. తదుపరి పని రోజున కలుద్దాం!",
   "🌟 {name} noticed": "🌟 {name} గమనించింది",
@@ -228,7 +227,6 @@
   "📈 {n}% more breaks than the day before.": "📈 ముందు రోజు కంటే {n}% ఎక్కువ బ్రేక్‌లు.",
   "📈 {n}% more breaks than the month before.": "📈 ముందు నెల కంటే {n}% ఎక్కువ బ్రేక్‌లు.",
   "📈 {n}% more breaks than the week before.": "📈 ముందు వారం కంటే {n}% ఎక్కువ బ్రేక్‌లు.",
-  "📊 Reports": "📊 రిపోర్ట్‌లు",
   "📊 Your well-being report": "📊 మీ శ్రేయస్సు రిపోర్ట్",
   "📝 Your reflections": "📝 మీ ఆలోచనలు",
   "🔇 Music off": "🔇 సంగీతం ఆఫ్",
@@ -242,5 +240,6 @@
   "Hold…": "ఆపండి…",
   "Open DeskBloom to plant your seed 🌱": "మీ విత్తనం నాటడానికి DeskBloom తెరవండి 🌱",
   "Drag to move": "కదిలించడానికి లాగండి",
-  "Open DeskBloom": "DeskBloom తెరవండి"
+  "Open DeskBloom": "DeskBloom తెరవండి",
+  "Menu": "మెనూ"
 }

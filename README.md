@@ -166,13 +166,13 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 216 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # frontend: 220 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
-| React (Vitest + V8) | 216 | 100% | 97.5% |
+| React (Vitest + V8) | 220 | 100% | 97.5% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

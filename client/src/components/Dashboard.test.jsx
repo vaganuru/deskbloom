@@ -242,7 +242,7 @@ describe('Dashboard', () => {
 
     it('shows the unmute button when muted', () => {
       setup(withProfile({ sounds_enabled: false }))
-      expect(screen.getByLabelText('Turn sounds on')).toHaveTextContent('🔇')
+      expect(screen.getByLabelText('Turn sounds on')).toHaveAttribute('aria-pressed', 'true')
     })
 
     it('lets you celebrate again when already fully grown today', () => {
@@ -497,7 +497,7 @@ describe('Dashboard', () => {
   it('opens reports and comes back', async () => {
     api.report.mockResolvedValue(report())
     setup()
-    fireEvent.click(screen.getByText('📊 Reports'))
+    fireEvent.click(screen.getByLabelText('Reports'))
     expect(await screen.findByText('🌟 Pip noticed')).toBeInTheDocument()
     fireEvent.click(screen.getByText('← Back'))
     expect(screen.getByText('✅ I did it')).toBeInTheDocument()

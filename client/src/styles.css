@@ -196,3 +196,20 @@ html.corner-mode, html.corner-mode body { background: transparent; min-height: 0
 .corner__pip { margin-top: -38px; background: none; border: 0; padding: 0; cursor: pointer; -webkit-app-region: no-drag; filter: drop-shadow(0 4px 8px rgba(31, 45, 23, 0.25)); }
 .corner__bubble { position: relative; z-index: 1; font-size: 0.8rem; padding: 4px 10px; margin: 0 0 2px; max-width: 170px; text-align: center; animation: pop 0.3s ease; -webkit-app-region: no-drag; }
 .corner__count { margin: 0; font-size: 0.75rem; font-weight: 800; color: var(--green-dark); background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 0 8px; }
+
+/* Top bar: round icon buttons with a hover name, and the language menu */
+.topbar__actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 42px; height: 42px; border-radius: 999px; border: 2px solid #8fbf73; background: #fff; color: #1f4d12; box-shadow: 0 2px 6px rgba(31, 77, 18, 0.12); cursor: pointer; transition: transform 0.1s, background 0.15s, border-color 0.15s; }
+.icon-btn:hover { background: #e3f5d6; border-color: #3f7f22; color: #163a0c; transform: translateY(-1px); }
+.icon-btn:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.icon-btn[aria-pressed='true'] { color: #8a2f3a; border-color: #d9a3aa; }
+.icon-btn--wide { width: auto; padding: 0 12px; }
+.lang { position: relative; }
+.lang__code { font-weight: 800; font-size: 0.85rem; }
+.lang__menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; list-style: none; margin: 0; padding: 6px; background: #fff; border-radius: 14px; box-shadow: 0 8px 28px rgba(63, 127, 34, 0.2); min-width: 190px; animation: pop 0.15s ease; }
+.lang__item { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; font: inherit; color: var(--text); }
+.lang__item:hover, .lang__item:focus-visible { background: #effae6; outline: none; }
+.lang__item--on { font-weight: 800; color: var(--green-dark); }
+.lang__item--on::after { content: ' ✓'; }
+.icon-btn svg { stroke-width: 2.4; }
+.lang__code { color: #1f4d12; }

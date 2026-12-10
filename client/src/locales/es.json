@@ -211,7 +211,6 @@
   "⏰ Snoozed until {time}": "⏰ Pospuesto hasta las {time}",
   "⏳ Nice work! Pip is growing. Your next break opens at {time}": "⏳ ¡Buen trabajo! Pip está creciendo. Tu próxima pausa se abre a las {time}",
   "▶ Start {n}-min timer": "▶ Iniciar temporizador de {n} min",
-  "⚙️ Settings": "⚙️ Ajustes",
   "✅ I did it": "✅ Lo hice",
   "🌙 Today is your day off. Pip is resting too. See you on your next workday!": "🌙 Hoy es tu día libre. Pip también descansa. ¡Nos vemos el próximo día laboral!",
   "🌟 {name} noticed": "🌟 {name} se fijó en",
@@ -228,7 +227,6 @@
   "📈 {n}% more breaks than the day before.": "📈 {n}% más pausas que el día anterior.",
   "📈 {n}% more breaks than the month before.": "📈 {n}% más pausas que el mes anterior.",
   "📈 {n}% more breaks than the week before.": "📈 {n}% más pausas que la semana anterior.",
-  "📊 Reports": "📊 Informes",
   "📊 Your well-being report": "📊 Tu informe de bienestar",
   "📝 Your reflections": "📝 Tus reflexiones",
   "🔇 Music off": "🔇 Música desactivada",
@@ -242,5 +240,6 @@
   "Hold…": "Mantén…",
   "Open DeskBloom to plant your seed 🌱": "Abre DeskBloom para plantar tu semilla 🌱",
   "Drag to move": "Arrastra para mover",
-  "Open DeskBloom": "Abrir DeskBloom"
+  "Open DeskBloom": "Abrir DeskBloom",
+  "Menu": "Menú"
 }
