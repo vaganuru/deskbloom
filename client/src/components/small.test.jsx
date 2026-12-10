@@ -34,6 +34,22 @@ describe('Minion', () => {
     }
   })
 
+  it.each([
+    ['proud', ['.minion-eyes--proud', '.minion-mouth--grin']],
+    ['surprised', ['.minion-eyes', '.minion-mouth--o']],
+    ['sleepy', ['.minion-eyes--sleepy', '.minion-mouth--small']],
+    ['rest', ['.minion-eyes--closed', '.minion-mouth--small']],
+  ])('shows a %s face', (mood, parts) => {
+    const { container } = render(<Minion stage="baby_apple" mood={mood} />)
+    expect(container.querySelector('.minion-face')).toHaveAttribute('data-mood', mood)
+    for (const part of parts) expect(container.querySelector(part)).not.toBeNull()
+  })
+
+  it('keeps the eyes closed for an eye break, whatever the mood', () => {
+    const { container } = render(<Minion stage="sapling" activity="rest_eyes" mood="surprised" />)
+    expect(container.querySelector('.minion-face')).toHaveAttribute('data-mood', 'rest')
+  })
+
   it('lets a growth animation play over the break activity', () => {
     const { container } = render(<Minion stage="sapling" animation="dance" activity="water" />)
     expect(screen.getByRole('img')).toHaveClass('minion--dance')
@@ -82,14 +98,14 @@ describe('Celebration', () => {
     render(<Celebration companionName="Pip" minionsGrown={2} onClose={onClose} />)
     expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
     expect(screen.getByText(/Tomorrow I start again as a little seed/)).toBeInTheDocument()
-    expect(screen.getByText('Fully grown minions so far: 2')).toBeInTheDocument()
+    expect(screen.getByText('Fully grown days so far: 2')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Yay! 🎉'))
     expect(onClose).toHaveBeenCalled()
   })
 
   it('hides the count for the first minion', () => {
     render(<Celebration companionName="Pip" minionsGrown={0} onClose={vi.fn()} />)
-    expect(screen.queryByText(/minions so far/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/days so far/)).not.toBeInTheDocument()
   })
 })
 

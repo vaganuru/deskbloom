@@ -86,6 +86,16 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     return () => clearInterval(id)
   }, [breathing])
 
+  // Pip's face follows the moment: surprised when tapped, proud after a break,
+  // cosy on a rest day, and a little sleepy late in the afternoon.
+  function pipMood() {
+    if (animation === 'wiggle') return 'surprised'
+    if (['dance', 'levelup'].includes(animation)) return 'proud'
+    if (animation === 'hug' || !today.workday || today.skipped) return 'rest'
+    if (dayOpen && animation === 'idle' && now().getHours() >= 16) return 'sleepy'
+    return undefined
+  }
+
   // Tap Pip: a wiggle, a "boop" and a little line that fits the moment.
   function tapPip() {
     const lines = pipLines({ stage: minion.stage, kind: habit.kind, hour: now().getHours() })
@@ -322,7 +332,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
 
       <section className="card companion">
         <button className="pip-tap" onClick={tapPip} aria-label={`Say hi to ${companion}`}>
-          <Minion stage={minion.stage} animation={animation} activity={activity} size={220} />
+          <Minion stage={minion.stage} animation={animation} activity={activity} mood={pipMood()} size={220} />
         </button>
         {bubble && (
           <p className="bubble pip-bubble" role="status">
@@ -336,7 +346,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
           </p>
         )}
         <GrowthBar minion={minion} />
-        {habit.minions_grown > 0 && <p className="muted">🏆 Fully grown minions: {habit.minions_grown}</p>}
+        {habit.minions_grown > 0 && <p className="muted">🏆 Fully grown days: {habit.minions_grown}</p>}
         {minion.max && !celebrate && (
           <button className="btn btn--primary" onClick={() => setCelebrate(true)}>🎉 Celebrate again</button>
         )}

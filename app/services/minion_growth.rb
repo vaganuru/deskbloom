@@ -1,5 +1,5 @@
 # Every workday Pip starts as a seed. Each "I did it" grows Pip a little; completing
-# every reminder of the day grows Pip into a full Green Apple Minion (DISCO-40).
+# every reminder of the day grows Pip into a fully grown, crowned green apple (DISCO-40).
 class MinionGrowth
   Stage = Data.define(:level, :key, :name, :message)
 
@@ -7,9 +7,9 @@ class MinionGrowth
     Stage.new(1, "seed",       "Apple Seed",         "A new day, a new seed. Let's grow!"),
     Stage.new(2, "sprout",     "Sprout",             "Look, a little sprout!"),
     Stage.new(3, "sapling",    "Sapling",            "Growing taller with every break."),
-    Stage.new(4, "blossom",    "Blossom",            "Your minion is blooming!"),
+    Stage.new(4, "blossom",    "Blossom",            "Blooming beautifully!"),
     Stage.new(5, "baby_apple", "Baby Green Apple",   "A little green apple appears."),
-    Stage.new(6, "minion",     "Green Apple Minion", "Fully grown! What a day!")
+    Stage.new(6, "minion",     "Crowned Apple",      "Fully grown! What a day!")
   ].freeze
 
   LAST = STAGES.size - 1

@@ -78,7 +78,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           ))}
         </div>
         {habitLocked && <p className="muted">🔒 You picked {habit.title} today. You can change your habit tomorrow.</p>}
-        {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your minion keeps growing.</p>}
+        {kind !== habit.kind && <p className="hint">Your past check-ins stay, and your buddy keeps growing.</p>}
       </fieldset>
 
       <fieldset>
@@ -161,7 +161,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
       <div className="danger">
         {confirmReset ? (
           <>
-            <span>This deletes your minion and all check-ins. Sure?</span>
+            <span>This deletes your buddy and all check-ins. Sure?</span>
             <button type="button" className="btn btn--danger" onClick={onReset}>Yes, start over</button>
             <button type="button" className="btn" onClick={() => setConfirmReset(false)}>No</button>
           </>

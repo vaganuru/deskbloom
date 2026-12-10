@@ -125,7 +125,7 @@ class HabitReport
     breaths = well[:mind][:breathing_breaks]
     list << "You took #{breaths} calming breathing #{breaths == 1 ? 'break' : 'breaks'} for your mind." if breaths.positive?
     full = full_days(done)
-    list << "Pip grew into a full Green Apple Minion on #{full} #{full == 1 ? 'day' : 'days'}! 🍏" if full.positive?
+    list << "Pip grew into a fully grown, crowned apple on #{full} #{full == 1 ? 'day' : 'days'}! 🍏" if full.positive?
     change = trend(done.size)[:change_percent]
     list << "That's #{change}% more breaks than the #{@period == 'day' ? 'day' : @period} before. Great momentum!" if change&.positive?
     list << "You took time to reflect on your day. Self-awareness is growth too." if reflections.any?

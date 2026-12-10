@@ -80,6 +80,37 @@ describe('Dashboard', () => {
       vi.useRealTimers()
     })
 
+    const face = () => document.querySelector('.companion .minion-face').getAttribute('data-mood')
+
+    it('looks surprised when tapped and proud after a break', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.setSystemTime(new Date(2026, 11, 9, 10, 0))
+      api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false, minion: minion({ done: 1 }) })
+      setup(dashboard({ minion: minion({ stage: 'sapling' }) }))
+      expect(face()).toBe('happy')
+      fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
+      expect(face()).toBe('surprised')
+      fireEvent.click(screen.getByText('✅ I did it'))
+      await waitFor(() => expect(face()).toBe('proud'))
+      vi.useRealTimers()
+    })
+
+    it('gets a little sleepy late in the afternoon', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date(2026, 11, 9, 16, 30))
+      setup()
+      expect(face()).toBe('sleepy')
+      vi.useRealTimers()
+    })
+
+    it('rests cosily on a day off or a skipped day', () => {
+      const { unmount } = setup(dashboard({ today: { ...dashboard().today, workday: false } }))
+      expect(face()).toBe('rest')
+      unmount()
+      setup(dashboard({ today: { ...dashboard().today, skipped: true } }))
+      expect(face()).toBe('rest')
+    })
+
     it('stays quiet when sounds are off', () => {
       setup(withProfile({ sounds_enabled: false }))
       fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
@@ -184,7 +215,7 @@ describe('Dashboard', () => {
       const d = dashboard({ minion: minion({ max: true, stage: 'minion', progress_percent: 100, done: 7 }) })
       d.habit.minions_grown = 1
       setup(d)
-      expect(screen.getByText('🏆 Fully grown minions: 1')).toBeInTheDocument()
+      expect(screen.getByText('🏆 Fully grown days: 1')).toBeInTheDocument()
       fireEvent.click(screen.getByText('🎉 Celebrate again'))
       expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
     })

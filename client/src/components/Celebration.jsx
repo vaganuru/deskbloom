@@ -15,16 +15,16 @@ export default function Celebration({ companionName, minionsGrown, onClose }) {
   )
 
   return (
-    <div className="celebration" role="dialog" aria-modal="true" aria-label="Your minion is fully grown">
+    <div className="celebration" role="dialog" aria-modal="true" aria-label="Your buddy is fully grown">
       {confetti.map((c, i) => (
         <span key={i} className="confetti" style={{ left: c.left, animationDelay: c.delay, background: c.color }} />
       ))}
       <div className="celebration__card card">
-        <Minion stage="minion" animation="dance" size={220} />
+        <Minion stage="minion" animation="dance" mood="proud" size={220} />
         <h2>🎉 {companionName} is fully grown! 🎉</h2>
         <p>You took every break today. Your body and mind thank you!</p>
         <p className="muted">Tomorrow I start again as a little seed. 🌱</p>
-        {minionsGrown > 0 && <p className="muted">Fully grown minions so far: {minionsGrown}</p>}
+        {minionsGrown > 0 && <p className="muted">Fully grown days so far: {minionsGrown}</p>}
         <button className="btn btn--primary" onClick={onClose}>Yay! 🎉</button>
       </div>
     </div>

@@ -45,7 +45,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
           <p className="bubble">Hi, I'm {COMPANION_NAME}!</p>
           <h1>Welcome to {APP_NAME}</h1>
           <p>Let's start with one small habit that grows with you over time.</p>
-          <p className="muted">Every time you do your habit, I grow. One day I'll be a fully grown green apple minion!</p>
+          <p className="muted">Every time you do your habit, I grow. By the end of each day I'll be a fully grown green apple, with a little crown!</p>
           <button className="btn btn--primary" onClick={next}>Next</button>
         </>
       )}
@@ -135,7 +135,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
             ))}
           </div>
           {slots.length > 0 && (
-            <p className="muted">That's {slots.length} {slots.length === 1 ? 'break' : 'breaks'} a day. Take them all and I grow from a seed into a full green apple minion by the end of your day! 🍏</p>
+            <p className="muted">That's {slots.length} {slots.length === 1 ? 'break' : 'breaks'} a day. Take them all and I grow from a seed into a fully grown green apple by the end of your day! 🍏</p>
           )}
           {planInvalid && <p className="hint">Pick at least one workday, and working hours longer than the reminder interval.</p>}
           <div className="row">

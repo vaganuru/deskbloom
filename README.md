@@ -1,8 +1,8 @@
 # 🍏 DeskBloom
 
-**Grow a green apple minion, one small habit at a time.**
+**Grow Pip, a little green apple buddy, one small habit at a time.**
 
-DeskBloom is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Green Apple Minion** by the end of your day, with a celebration ringtone and confetti.
+DeskBloom is a browser habit companion for remote workers who sit at a computer all day. You pick one small, healthy habit (drink water, stretch, take a short walk, rest your eyes, or deep breathing) and how often you want a break: every **45, 60 or 90 minutes** during your working hours. Every workday your companion **Pip** starts as an apple seed. Each break you take ("I did it") grows Pip a step, with a little "ting". Take every break of the day and Pip becomes a fully grown **Crowned Apple** by the end of your day, with a celebration ringtone and confetti.
 
 Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vitest tests at **99%+ line coverage**.
 
@@ -12,10 +12,10 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 
 | Feature | What it does |
 |---|---|
-| 🌱 **A new minion every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Green Apple Minion**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
+| 🌱 **A new Pip every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Crowned Apple**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
 | ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
 | 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, in the browser only: meetings and the Google token never reach the server). |
-| 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown minion. |
+| 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown day. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (the card shows "Snoozed until …", other reminders wait, and the reminder comes back after your snooze time; it survives a page reload and can be cancelled) · **Not today** (Pip gives you a hug and rests until your next workday). |
 | ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The server enforces the same rule. |
@@ -52,7 +52,7 @@ deskbloom/
 │   └── services/             # MinionGrowth (daily stages), CheckInRecorder, WeekHistory, HabitReport
 ├── client/                   # React app (Vite)
 │   └── src/
-│       ├── components/       # Minion (SVG), Onboarding, Dashboard, TaskCard, Reports, Settings, ...
+│       ├── components/       # Minion (Pip's SVG), Onboarding, Dashboard, TaskCard, Reports, Settings, ...
 │       └── lib/              # api, audio, notifications, reminders, googleCalendar, time
 └── spec/                     # RSpec: models, services, request specs
 ```
@@ -63,7 +63,7 @@ The React app is built into `public/`, and Rails serves it for every non-API pat
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/catalog` | Habits and minion stages (no token needed) |
+| GET | `/catalog` | Habits and growth stages (no token needed) |
 | POST | `/profile` | Onboarding: create profile and first habit, returns `device_token` |
 | GET / PATCH / DELETE | `/profile` | Dashboard, update settings, delete all data |
 | PATCH | `/habit` | Change duration or switch habit |
@@ -78,11 +78,11 @@ The browser sends its time zone in `X-Time-Zone`, so "today" always matches the 
 
 ### Growth rules (`app/services/minion_growth.rb`)
 
-The daily goal is the number of reminders in your working day (for example 09:00 to 17:00 every 60 minutes is 7 breaks). Pip starts each day as a seed, the last break of the day always makes Pip a **Green Apple Minion**, and the breaks in between are spread over the four middle stages.
+The daily goal is the number of reminders in your working day (for example 09:00 to 17:00 every 60 minutes is 7 breaks). Pip starts each day as a seed, the last break of the day always makes Pip a **Crowned Apple**, and the breaks in between are spread over the four middle stages.
 
 | Breaks done (7-break day) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|
-| Pip | Seed | Sprout | Sprout | Sapling | Blossom | Blossom | Baby Green Apple | **Green Apple Minion** 🎉 |
+| Pip | Seed | Sprout | Sprout | Sapling | Blossom | Blossom | Baby Green Apple | **Crowned Apple** 🎉 |
 
 ## Getting started
 
@@ -120,13 +120,13 @@ bin/rails server                      # open http://localhost:3000
 
 Without a client ID, the app still works with the regular 45/60/90-minute reminders.
 
-**Demo data:** `bin/rails db:seed` creates a profile (every day is a workday) whose minion is one break away from fully grown, plus five full days of history for the reports.
+**Demo data:** `bin/rails db:seed` creates a profile (every day is a workday) whose Pip is one break away from fully grown, plus five full days of history for the reports.
 
 ## Testing different days (test mode)
 
 Open the app in development and scroll to **🧪 Test mode** at the bottom of the main screen:
 
-1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, the minion and "today" all follow it.
+1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it.
 2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).
 3. **Add 30 days of sample history** to see full weekly and monthly reports.
 4. **Reset today** clears today's breaks so Pip is a seed again.
@@ -158,13 +158,13 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 116 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 162 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # frontend: 170 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 116 | 99.5% | 98% |
-| React (Vitest + V8) | 162 | 99.8% | 98% |
+| React (Vitest + V8) | 170 | 99.8% | 98% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

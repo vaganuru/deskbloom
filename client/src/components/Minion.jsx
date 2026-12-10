@@ -1,40 +1,79 @@
-// Pip, the green apple minion. One original SVG character that grows through 6 stages.
+// Pip, the green apple buddy. One original SVG character that grows through 6 stages.
 const GREEN = '#7ccf4c'
 const GREEN_DARK = '#4e9a2a'
 const SOIL = '#8b5e3c'
 
-function Face({ cx, cy, scale = 1, mood = 'happy' }) {
+// Pip's faces: happy, calm, rest (eyes closed), proud, surprised and sleepy.
+// Open eyes blink every few seconds (see .minion-eyes in styles.css).
+function Eyes({ cx, cy, scale, mood }) {
   const eye = 4 * scale
   const gap = 11 * scale
-  const closed = mood === 'rest'
+  const ink = { stroke: '#2b2b2b', strokeWidth: 2 * scale, fill: 'none', strokeLinecap: 'round' }
+  if (mood === 'rest') {
+    return (
+      <g className="minion-eyes--closed" {...ink}>
+        <path d={`M${cx - gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
+        <path d={`M${cx + gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
+      </g>
+    )
+  }
+  if (mood === 'proud') {
+    return (
+      <g className="minion-eyes--proud" {...ink}>
+        <path d={`M${cx - gap - eye} ${cy + eye / 2} q${eye} ${-eye * 1.6} ${eye * 2} 0`} />
+        <path d={`M${cx + gap - eye} ${cy + eye / 2} q${eye} ${-eye * 1.6} ${eye * 2} 0`} />
+      </g>
+    )
+  }
+  if (mood === 'sleepy') {
+    return (
+      <g className="minion-eyes--sleepy">
+        <ellipse cx={cx - gap} cy={cy + eye / 3} rx={eye} ry={eye / 2} fill="#2b2b2b" />
+        <ellipse cx={cx + gap} cy={cy + eye / 3} rx={eye} ry={eye / 2} fill="#2b2b2b" />
+        <path d={`M${cx - gap - eye * 1.2} ${cy - eye / 6} h${eye * 2.4} M${cx + gap - eye * 1.2} ${cy - eye / 6} h${eye * 2.4}`} {...ink} />
+      </g>
+    )
+  }
+  const r = mood === 'surprised' ? eye * 1.3 : eye
   return (
-    <g className="minion-face">
-      {closed ? (
-        <g className="minion-eyes--closed" stroke="#2b2b2b" strokeWidth={2 * scale} fill="none" strokeLinecap="round">
-          <path d={`M${cx - gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
-          <path d={`M${cx + gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
-        </g>
-      ) : (
-        <>
-          <circle cx={cx - gap} cy={cy} r={eye} fill="#2b2b2b" />
-          <circle cx={cx + gap} cy={cy} r={eye} fill="#2b2b2b" />
-          <circle cx={cx - gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
-          <circle cx={cx + gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
-        </>
-      )}
+    <g className="minion-eyes">
+      <circle cx={cx - gap} cy={cy} r={r} fill="#2b2b2b" />
+      <circle cx={cx + gap} cy={cy} r={r} fill="#2b2b2b" />
+      <circle cx={cx - gap + r / 3} cy={cy - r / 3} r={r / 3} fill="#fff" />
+      <circle cx={cx + gap + r / 3} cy={cy - r / 3} r={r / 3} fill="#fff" />
+    </g>
+  )
+}
+
+function Mouth({ cx, cy, scale, mood }) {
+  const ink = { stroke: '#2b2b2b', strokeWidth: 2 * scale, strokeLinecap: 'round' }
+  if (mood === 'calm' || mood === 'rest' || mood === 'sleepy') {
+    return <path className="minion-mouth--small" d={`M${cx - 5 * scale} ${cy + 9 * scale} h${10 * scale}`} {...ink} />
+  }
+  if (mood === 'surprised') {
+    return <ellipse className="minion-mouth--o" cx={cx} cy={cy + 10 * scale} rx={3 * scale} ry={4 * scale} fill="#2b2b2b" />
+  }
+  if (mood === 'proud') {
+    return (
+      <path
+        className="minion-mouth--grin"
+        d={`M${cx - 8 * scale} ${cy + 6 * scale} q${8 * scale} ${12 * scale} ${16 * scale} 0z`}
+        fill="#8a2f3a"
+        {...ink}
+      />
+    )
+  }
+  return <path d={`M${cx - 6 * scale} ${cy + 7 * scale} q${6 * scale} ${7 * scale} ${12 * scale} 0`} fill="none" {...ink} />
+}
+
+function Face({ cx, cy, scale = 1, mood = 'happy' }) {
+  const gap = 11 * scale
+  return (
+    <g className="minion-face" data-mood={mood}>
+      <Eyes cx={cx} cy={cy} scale={scale} mood={mood} />
       <ellipse cx={cx - gap - 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
       <ellipse cx={cx + gap + 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
-      {mood === 'calm' || closed ? (
-        <path d={`M${cx - 5 * scale} ${cy + 9 * scale} h${10 * scale}`} stroke="#2b2b2b" strokeWidth={2 * scale} strokeLinecap="round" />
-      ) : (
-        <path
-          d={`M${cx - 6 * scale} ${cy + 7 * scale} q${6 * scale} ${7 * scale} ${12 * scale} 0`}
-          stroke="#2b2b2b"
-          strokeWidth={2 * scale}
-          fill="none"
-          strokeLinecap="round"
-        />
-      )}
+      <Mouth cx={cx} cy={cy} scale={scale} mood={mood} />
     </g>
   )
 }
@@ -170,7 +209,8 @@ function Steps() {
 }
 
 // activity: the habit Pip is doing with you while the break timer runs.
-export default function Minion({ stage = 'seed', animation = 'idle', activity = null, size = 200, label }) {
+// mood: Pip's face for the moment (see Face); an eye break always closes the eyes.
+export default function Minion({ stage = 'seed', animation = 'idle', activity = null, mood, size = 200, label }) {
   const Art = STAGE_ART[stage] || STAGE_ART.seed
   const acting = activity && animation === 'idle'
   const className = acting ? `act-${activity}` : animation
@@ -181,11 +221,11 @@ export default function Minion({ stage = 'seed', animation = 'idle', activity = 
       width={size}
       height={size}
       role="img"
-      aria-label={label || `Pip the green apple minion, stage: ${stage}`}
+      aria-label={label || `Pip the green apple buddy, stage: ${stage}`}
       data-stage={stage}
       data-animation={className}
     >
-      <Art mood={acting && activity === 'rest_eyes' ? 'rest' : undefined} />
+      <Art mood={acting && activity === 'rest_eyes' ? 'rest' : mood} />
       {acting && activity === 'water' && <Cup />}
       {acting && activity === 'walk' && <Steps />}
     </svg>
