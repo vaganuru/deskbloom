@@ -3,6 +3,7 @@ import Minion from './Minion.jsx'
 import { APP_NAME, COMPANION_NAME, DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationsSupported } from '../lib/notifications.js'
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
+import { t, plural } from '../lib/i18n.js'
 
 // Working time comes first: Pip is made for remote workers and only shows up on workdays.
 const STEPS = ['welcome', 'name', 'plan', 'habit', 'duration', 'notifications']
@@ -42,33 +43,33 @@ export default function Onboarding({ catalog, onFinish, error }) {
 
       {current === 'welcome' && (
         <>
-          <p className="bubble">Hi, I'm {COMPANION_NAME}!</p>
-          <h1>Welcome to {APP_NAME}</h1>
-          <p>Let's start with one small habit that grows with you over time.</p>
-          <p className="muted">Every time you do your habit, I grow. By the end of each day I'll be a fully grown green apple, with a little crown!</p>
-          <button className="btn btn--primary" onClick={next}>Next</button>
+          <p className="bubble">{t("Hi, I'm {name}!", { name: COMPANION_NAME })}</p>
+          <h1>{t('Welcome to {app}', { app: APP_NAME })}</h1>
+          <p>{t("Let's start with one small habit that grows with you over time.")}</p>
+          <p className="muted">{t("Every time you do your habit, I grow. By the end of each day I'll be a fully grown green apple, with a little crown!")}</p>
+          <button className="btn btn--primary" onClick={next}>{t('Next')}</button>
         </>
       )}
 
       {current === 'name' && (
         <>
-          <h2>What should I call you?</h2>
+          <h2>{t('What should I call you?')}</h2>
           <label className="field">
-            <span>Your first name (optional)</span>
-            <input value={name} maxLength={50} onChange={(e) => setName(e.target.value)} placeholder="Friend" />
+            <span>{t('Your first name (optional)')}</span>
+            <input value={name} maxLength={50} onChange={(e) => setName(e.target.value)} placeholder={t('Friend')} />
           </label>
           <div className="row">
-            <button className="btn" onClick={back}>Back</button>
-            <button className="btn btn--primary" onClick={next}>Next</button>
+            <button className="btn" onClick={back}>{t('Back')}</button>
+            <button className="btn btn--primary" onClick={next}>{t('Next')}</button>
           </div>
         </>
       )}
 
       {current === 'habit' && (
         <>
-          <h2>Pick one habit to start with</h2>
-          <p className="muted">One habit, once a day, on your workdays. That's how you'll see real progress.</p>
-          <div className="habit-grid" role="radiogroup" aria-label="Habits">
+          <h2>{t('Pick one habit to start with')}</h2>
+          <p className="muted">{t("Start with one habit. Later you can add a few more that take turns.")}</p>
+          <div className="habit-grid" role="radiogroup" aria-label={t('Habits')}>
             {catalog.habits.map((h) => (
               <button
                 key={h.kind}
@@ -87,83 +88,83 @@ export default function Onboarding({ catalog, onFinish, error }) {
             ))}
           </div>
           <div className="row">
-            <button className="btn" onClick={back}>Back</button>
-            <button className="btn btn--primary" onClick={next} disabled={!kind}>Continue</button>
+            <button className="btn" onClick={back}>{t('Back')}</button>
+            <button className="btn btn--primary" onClick={next} disabled={!kind}>{t('Continue')}</button>
           </div>
         </>
       )}
 
       {current === 'duration' && habit && (
         <>
-          <h2>How long for "{habit.title}"?</h2>
-          <p className="muted">Start small. You can change this any time.</p>
-          <div className="row" role="radiogroup" aria-label="Duration">
+          <h2>{t('How long for "{habit}"?', { habit: habit.title })}</h2>
+          <p className="muted">{t('Start small. You can change this any time.')}</p>
+          <div className="row" role="radiogroup" aria-label={t('Duration')}>
             {habit.durations.map((d) => (
               <button key={d} role="radio" aria-checked={duration === d} className={`chip ${duration === d ? 'chip--on' : ''}`} onClick={() => setDuration(d)}>
-                {d} min
+                {t('{n} min', { n: d })}
               </button>
             ))}
           </div>
           <div className="row">
-            <button className="btn" onClick={back}>Back</button>
-            <button className="btn btn--primary" onClick={next}>Next</button>
+            <button className="btn" onClick={back}>{t('Back')}</button>
+            <button className="btn btn--primary" onClick={next}>{t('Next')}</button>
           </div>
         </>
       )}
 
       {current === 'plan' && (
         <>
-          <h2>When do you work?</h2>
-          <p className="muted">I'm here for your workdays only. I'll remind you to take a short break during your working hours.</p>
-          <div className="row" aria-label="Workdays">
+          <h2>{t('When do you work?')}</h2>
+          <p className="muted">{t("I'm here for your workdays only. I'll remind you to take a short break during your working hours.")}</p>
+          <div className="row" aria-label={t('Workdays')}>
             {DAY_NAMES.map((d, i) => (
               <button key={d} aria-pressed={plan.workdays.includes(i)} className={`chip ${plan.workdays.includes(i) ? 'chip--on' : ''}`} onClick={() => toggleDay(i)}>
-                {d}
+                {t(d)}
               </button>
             ))}
           </div>
           <div className="row">
-            <label className="field"><span>Start</span><input type="time" value={plan.work_start} onChange={(e) => setPlan({ ...plan, work_start: e.target.value })} /></label>
-            <label className="field"><span>End</span><input type="time" value={plan.work_end} onChange={(e) => setPlan({ ...plan, work_end: e.target.value })} /></label>
+            <label className="field"><span>{t('Start')}</span><input type="time" value={plan.work_start} onChange={(e) => setPlan({ ...plan, work_start: e.target.value })} /></label>
+            <label className="field"><span>{t('End')}</span><input type="time" value={plan.work_end} onChange={(e) => setPlan({ ...plan, work_end: e.target.value })} /></label>
           </div>
-          <p className="muted">Remind me to take a break every…</p>
-          <div className="row" role="radiogroup" aria-label="Reminder interval">
+          <p className="muted">{t('Remind me to take a break every…')}</p>
+          <div className="row" role="radiogroup" aria-label={t('Reminder interval')}>
             {REMINDER_INTERVALS.map((n) => (
               <button key={n} role="radio" aria-checked={plan.reminder_interval_minutes === n} className={`chip ${plan.reminder_interval_minutes === n ? 'chip--on' : ''}`} onClick={() => setPlan({ ...plan, reminder_interval_minutes: n })}>
-                {n} min
+                {t('{n} min', { n })}
               </button>
             ))}
           </div>
           {slots.length > 0 && (
-            <p className="muted">That's {slots.length} {slots.length === 1 ? 'break' : 'breaks'} a day. Take them all and I grow from a seed into a fully grown green apple by the end of your day! 🍏</p>
+            <p className="muted">{plural(slots.length, "That's {n} break a day. Take it and I grow from a seed into a fully grown green apple by the end of your day! 🍏", "That's {n} breaks a day. Take them all and I grow from a seed into a fully grown green apple by the end of your day! 🍏")}</p>
           )}
-          {planInvalid && <p className="hint">Pick at least one workday, and working hours longer than the reminder interval.</p>}
+          {planInvalid && <p className="hint">{t('Pick at least one workday, and working hours longer than the reminder interval.')}</p>}
           <div className="row">
-            <button className="btn" onClick={back}>Back</button>
-            <button className="btn btn--primary" onClick={next} disabled={planInvalid}>Next</button>
+            <button className="btn" onClick={back}>{t('Back')}</button>
+            <button className="btn btn--primary" onClick={next} disabled={planInvalid}>{t('Next')}</button>
           </div>
         </>
       )}
 
       {current === 'notifications' && (
         <>
-          <h2>Can I send you a gentle nudge?</h2>
+          <h2>{t('Can I send you a gentle nudge?')}</h2>
           <p className="muted">
             {notificationsSupported()
-              ? 'Browser notifications let me remind you even when this tab is in the background.'
-              : 'Your browser does not support notifications, so I will remind you on this page.'}
+              ? t('Browser notifications let me remind you even when this tab is in the background.')
+              : t('Your browser does not support notifications, so I will remind you on this page.')}
           </p>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">
-            <button className="btn" onClick={() => finish(false)} disabled={saving}>Not now</button>
+            <button className="btn" onClick={() => finish(false)} disabled={saving}>{t('Not now')}</button>
             <button className="btn btn--primary" onClick={() => finish(true)} disabled={saving}>
-              {saving ? 'Planting your seed…' : 'Allow notifications'}
+              {saving ? t('Planting your seed…') : t('Allow notifications')}
             </button>
           </div>
         </>
       )}
 
-      <p className="steps" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+      <p className="steps" aria-label={t('Step {n} of {total}', { n: step + 1, total: STEPS.length })}>
         {STEPS.map((s, i) => <span key={s} className={i === step ? 'dot dot--on' : 'dot'} />)}
       </p>
     </main>

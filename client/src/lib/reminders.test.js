@@ -46,4 +46,9 @@ describe('describeReminders', () => {
     expect(describeReminders(base)).toBe('every 60 minutes')
     expect(describeReminders({ ...base, remind_after_meetings: true })).toBe('every 60 minutes and after meetings')
   })
+
+  it('leaves out quiet hours', () => {
+    expect(reminderSlots('09:00', '17:00', 60, '12:00', '13:30')).toEqual(['10:00', '11:00', '14:00', '15:00', '16:00'])
+    expect(reminderSlots('09:00', '12:00', 60, '', '')).toEqual(['10:00', '11:00'])
+  })
 })

@@ -4,6 +4,7 @@ import Dashboard from './components/Dashboard.jsx'
 import Minion from './components/Minion.jsx'
 import { api, clearToken, getToken, setToken } from './lib/api.js'
 import { APP_NAME } from './lib/constants.js'
+import { t } from './lib/i18n.js'
 
 export default function App() {
   const [catalog, setCatalog] = useState(null)
@@ -25,7 +26,7 @@ export default function App() {
       }
       setError(null)
     } catch (e) {
-      setError(e.message || 'Could not reach the server')
+      setError(e.message || t('Could not reach the server'))
     } finally {
       setLoading(false)
     }
@@ -58,13 +59,13 @@ export default function App() {
       {loading && (
         <div className="center" role="status">
           <Minion stage="seed" animation="idle" size={120} />
-          <p>Waking up Pip…</p>
+          <p>{t('Waking up Pip…')}</p>
         </div>
       )}
       {!loading && !catalog && (
         <div className="card center">
           <p className="error" role="alert">{error}</p>
-          <button className="btn" onClick={load}>Try again</button>
+          <button className="btn" onClick={load}>{t('Try again')}</button>
         </div>
       )}
       {!loading && catalog && !dashboard && <Onboarding catalog={catalog} onFinish={finishOnboarding} error={error} />}

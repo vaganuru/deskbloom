@@ -10,7 +10,7 @@ module Api
         # A habit stays for the day it was picked; it can be changed from the next day on.
         switching = attrs[:kind].present? && attrs[:kind] != habit.kind
         if switching && habit.picked_on?(today)
-          return render json: { errors: [ "You picked #{habit.details[:title]} today. You can change your habit tomorrow." ] },
+          return render json: { errors: [ Lingo.t("You picked {habit} today. You can change your habit tomorrow.", habit: habit.details[:title]) ] },
                         status: :unprocessable_content
         end
 

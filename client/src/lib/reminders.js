@@ -1,16 +1,19 @@
+import { t } from './i18n.js'
 import { atTime } from './time.js'
 
 export const REMINDER_INTERVALS = [45, 60, 90]
 
-// Reminder times in a working day: every `interval` minutes after the start, before the end.
-export function reminderSlots(workStart, workEnd, interval) {
+// Reminder times in a working day: every `interval` minutes after the start, before the end,
+// leaving out quiet hours (for example lunch).
+export function reminderSlots(workStart, workEnd, interval, quietStart = null, quietEnd = null) {
   const [sh, sm] = workStart.split(':').map(Number)
   const [eh, em] = workEnd.split(':').map(Number)
   const slots = []
   for (let m = sh * 60 + sm + interval; m < eh * 60 + em; m += interval) {
     slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
   }
-  return slots
+  if (!quietStart || !quietEnd) return slots
+  return slots.filter((slot) => slot < quietStart || slot >= quietEnd)
 }
 
 // Today's reminder times (Dates) still ahead of `now`: the regular slots, plus a nudge
@@ -35,6 +38,6 @@ export function reminderSchedule(profile, now = new Date(), meetings = [], nextB
 }
 
 export function describeReminders(profile) {
-  const base = `every ${profile.reminder_interval_minutes} minutes`
-  return profile.remind_after_meetings ? `${base} and after meetings` : base
+  const n = profile.reminder_interval_minutes
+  return profile.remind_after_meetings ? t('every {n} minutes and after meetings', { n }) : t('every {n} minutes', { n })
 }

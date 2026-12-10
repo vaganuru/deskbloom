@@ -40,7 +40,7 @@ RSpec.describe HabitReport do
     expect(r[:series].map { |d| d[:goal] }).to eq([ 2, 2, 0, 0, 2, 2, 2 ])
     expect(r[:reflections]).to eq([ { date: "2026-12-03", note: "Back-to-back calls" } ])
     expect(r[:highlights].join(" ")).to include("5 healthy breaks", "moved your body for 16 minutes", "1000 steps",
-                                                "1 mindful glasses", "1 screen breaks", "1 day!", "400% more", "reflect")
+                                                "1 mindful glass of water", "1 screen break.", "1 day!", "400% more", "reflect")
     expect(r[:highlights].join(" ")).not_to match(/fail|missed/i)
   end
 

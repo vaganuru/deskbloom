@@ -1,8 +1,9 @@
 class ApplicationController < ActionController::API
   around_action :use_client_time_zone
+  around_action :use_client_language
 
   rescue_from ActiveRecord::RecordNotFound do
-    render json: { error: "Not found" }, status: :not_found
+    render json: { error: Lingo.t("Not found") }, status: :not_found
   end
 
   rescue_from ActionController::ParameterMissing do |e|
@@ -15,6 +16,11 @@ class ApplicationController < ActionController::API
   def use_client_time_zone(&block)
     zone = ActiveSupport::TimeZone[request.headers["X-Time-Zone"].to_s] || Time.zone
     Time.use_zone(zone, &block)
+  end
+
+  # The browser sends the language picked in Settings (English by default).
+  def use_client_language(&block)
+    Lingo.with(request.headers["X-Language"].to_s, &block)
   end
 
   # The current time, or the simulated time a tester picked in test mode (X-Test-Time header).

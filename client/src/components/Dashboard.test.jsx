@@ -64,6 +64,40 @@ describe('Dashboard', () => {
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
   })
 
+  describe('focus mode', () => {
+    beforeEach(() => localStorage.removeItem('deskbloom-focus-until'))
+
+    it('pauses reminders for a while, and they come back afterwards', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date(2026, 11, 9, 9, 30))
+      setup()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 10:00')
+      fireEvent.click(screen.getByText(/Pause reminders/))
+      fireEvent.click(screen.getByText('Cancel'))
+      fireEvent.click(screen.getByText(/Pause reminders/))
+      fireEvent.click(screen.getByText('1 hour'))
+      expect(screen.getByRole('note')).toHaveTextContent(/focus mode until 10:30.*reminders paused/)
+      expect(localStorage.getItem('deskbloom-focus-until')).not.toBeNull()
+      // The 10:00 reminder is held back; the 11:00 one stays.
+      const times = scheduleAt.mock.calls.map(([when]) => when.getHours() * 60 + when.getMinutes())
+      expect(times).toContain(10 * 60 + 30)
+      const ends = scheduleAt.mock.calls.find(([when]) => when.getHours() === 10 && when.getMinutes() === 30)[1]
+      act(() => ends())
+      expect(screen.getByRole('note')).not.toHaveTextContent('focus mode')
+      expect(localStorage.getItem('deskbloom-focus-until')).toBeNull()
+      vi.useRealTimers()
+    })
+
+    it('can end early, and shows the 30-minute and 2-hour choices', () => {
+      setup()
+      fireEvent.click(screen.getByText(/Pause reminders/))
+      expect(screen.getByText('30 min')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('2 hours'))
+      fireEvent.click(screen.getByText('End focus mode'))
+      expect(screen.getByText(/Pause reminders/)).toBeInTheDocument()
+    })
+  })
+
   describe('Pip comes alive', () => {
     it('wiggles, boops and says a line when tapped', () => {
       vi.useFakeTimers()

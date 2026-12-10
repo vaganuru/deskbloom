@@ -1,3 +1,5 @@
+import { t } from '../lib/i18n.js'
+
 // Pip, the green apple buddy. One original SVG character that grows through 6 stages.
 const GREEN = '#7ccf4c'
 const GREEN_DARK = '#4e9a2a'
@@ -292,7 +294,7 @@ export default function Minion({ stage = 'seed', animation = 'idle', activity = 
       width={size}
       height={size}
       role="img"
-      aria-label={label || `Pip the green apple buddy, stage: ${stage}`}
+      aria-label={label || t('Pip the green apple buddy, stage: {stage}', { stage })}
       data-stage={stage}
       data-animation={className}
     >

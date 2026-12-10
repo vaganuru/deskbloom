@@ -43,8 +43,10 @@ module Api
         permitted = params.fetch(:profile, {}).permit(:name, :companion_name, :work_start, :work_end, :snooze_minutes,
                                                       :music_enabled, :sounds_enabled, :reminder_interval_minutes,
                                                       :remind_after_meetings, :meeting_buffer_minutes, :test_wait_minutes,
-                                                      workdays: [])
+                                                      :quiet_start, :quiet_end, workdays: [], mix_kinds: [])
         permitted[:workdays] = permitted[:workdays].join(",") if permitted[:workdays].is_a?(Array)
+        permitted[:mix_kinds] = permitted[:mix_kinds].join(",") if permitted[:mix_kinds].is_a?(Array)
+        %i[quiet_start quiet_end].each { |key| permitted[key] = permitted[key].presence if permitted.key?(key) }
         permitted.delete(:test_wait_minutes) unless TestMode.enabled?
         permitted
       end

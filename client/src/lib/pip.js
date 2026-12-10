@@ -1,15 +1,18 @@
+import { t } from './i18n.js'
+
 // What Pip says and does. Pip does each break with you, and says a little line when tapped.
 
 // While the break timer runs, Pip acts out the same habit.
 export const ACTIVITY_TEXT = {
-  water: 'is sipping water with you 💧',
-  stretch: 'is stretching with you. Reach up high! 🤸',
-  walk: 'is marching along with you 🚶',
-  rest_eyes: 'is resting too. Look far away and blink slowly 👀',
-  breathe: 'is breathing with you 🌬️',
+  water: '{name} is sipping water with you 💧',
+  stretch: '{name} is stretching with you. Reach up high! 🤸',
+  walk: '{name} is marching along with you 🚶',
+  rest_eyes: '{name} is resting too. Look far away and blink slowly 👀',
+  seated_stretch: '{name} is stretching in their seat with you 🪑',
+  breathe: '{name} is breathing with you 🌬️',
 }
 
-export const activityText = (kind, name = 'Pip') => (ACTIVITY_TEXT[kind] ? `${name} ${ACTIVITY_TEXT[kind]}` : null)
+export const activityText = (kind, name = 'Pip') => (ACTIVITY_TEXT[kind] ? t(ACTIVITY_TEXT[kind], { name }) : null)
 
 // Deep breathing: in for 4, hold for 4, out for 6 (the same as the habit's steps).
 export const BREATH_PHASES = [
@@ -45,6 +48,7 @@ const BY_HABIT = {
   stretch: 'My stem gets stiff too. Stretch with me later? 🤸',
   walk: 'I love it when we go for a little walk. 🚶',
   rest_eyes: 'Your eyes work hard. Give them a rest soon. 👀',
+  seated_stretch: 'A little stretch in your chair? I can do it too! 🪑',
   breathe: 'Slow breath in… and out. Ahh, better. 🌬️',
 }
 

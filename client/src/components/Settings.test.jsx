@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Settings from './Settings.jsx'
+import { setLanguage } from '../lib/i18n.js'
 import { catalog, dashboard } from '../test/fixtures.js'
 
 vi.mock('../lib/notifications.js', () => ({
@@ -123,4 +124,99 @@ describe('Settings', () => {
     fireEvent.click(screen.getByText('Yes, start over'))
     expect(p.onReset).toHaveBeenCalled()
   })
-})
+
+  describe('friendlier days', () => {
+    const bigCatalog = {
+      ...catalog,
+      habits: ['water', 'walk', 'stretch', 'rest_eyes', 'seated_stretch', 'breathe'].map((kind) => ({
+        kind, title: kind, emoji: kind[0], description: '', durations: [1, 2], default_duration: 1,
+      })),
+    }
+    const setupBig = (data = dashboard()) => {
+      const props = { dashboard: data, catalog: bigCatalog, onSaveProfile: vi.fn(), onSaveHabit: vi.fn(), onReset: vi.fn(), onClose: vi.fn() }
+      render(<Settings {...props} />)
+      return props
+    }
+
+    beforeEach(() => {
+      localStorage.clear()
+      document.documentElement.className = ''
+    })
+
+    it('adds habits to the daily mix, up to four', async () => {
+      const p = setupBig()
+      const mix = screen.getByRole('group', { name: 'Daily mix' })
+      const option = (name) => within(mix).getByRole('button', { name })
+      expect(within(mix).queryByRole('button', { name: 'water' })).toBeNull() // not the main habit
+      for (const kind of ['walk', 'stretch', 'rest_eyes', 'seated_stretch']) fireEvent.click(option(kind))
+      expect(option('breathe')).toBeDisabled()
+      fireEvent.click(option('walk'))
+      expect(option('breathe')).toBeEnabled()
+      expect(screen.getByText(/Your day: w → s → r → s → and around again/)).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
+      expect(p.onSaveProfile.mock.calls[0][0].mix_kinds).toEqual(['stretch', 'rest_eyes', 'seated_stretch'])
+    })
+
+    it('uses the main habit, not the one taking its turn now', () => {
+      const d = dashboard({ main_habit: { ...dashboard().habit, kind: 'walk', title: 'walk', duration_minutes: 2 } })
+      d.habit = { ...d.habit, kind: 'stretch' }
+      setupBig(d)
+      expect(screen.getByRole('radio', { name: /walk/, checked: true })).toBeInTheDocument()
+    })
+
+    it('sets quiet hours, which leave out reminders', async () => {
+      const p = setup()
+      fireEvent.click(screen.getByLabelText(/Quiet hours/))
+      expect(screen.getByText('6 breaks a day: 10:00, 11:00, 12:00, 14:00, 15:00, 16:00')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Quiet from'), { target: { value: '12:00' } })
+      fireEvent.change(screen.getByLabelText('Until'), { target: { value: '11:00' } })
+      expect(screen.getByText(/end after the start/)).toBeInTheDocument()
+      expect(screen.getByText('Save')).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('Until'), { target: { value: '13:00' } })
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
+      expect(p.onSaveProfile.mock.calls[0][0]).toMatchObject({ quiet_start: '12:00', quiet_end: '13:00' })
+    })
+
+    it('turns quiet hours off', async () => {
+      const d = dashboard()
+      Object.assign(d.profile, { quiet_start: '12:30', quiet_end: '13:30' })
+      const p = setup(d)
+      fireEvent.click(screen.getByLabelText(/Quiet hours/))
+      expect(screen.queryByLabelText('Quiet from')).toBeNull()
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
+      expect(p.onSaveProfile.mock.calls[0][0]).toMatchObject({ quiet_start: null, quiet_end: null, mix_kinds: [] })
+    })
+
+    it('saves larger text and calmer motion on this device', async () => {
+      const p = setup()
+      fireEvent.click(screen.getByLabelText('Larger text'))
+      fireEvent.click(screen.getByLabelText(/Calmer motion/))
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(p.onClose).toHaveBeenCalled())
+      expect(document.documentElement).toHaveClass('large-text', 'calm-motion')
+    })
+  })
+
+    it('switches the language and reloads in it', async () => {
+      const onLanguageChange = vi.fn()
+      const props = { dashboard: dashboard(), catalog, onSaveProfile: vi.fn(), onSaveHabit: vi.fn(), onReset: vi.fn(), onClose: vi.fn(), onLanguageChange }
+      render(<Settings {...props} />)
+      fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'fr' } })
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(onLanguageChange).toHaveBeenCalledWith('fr'))
+      expect(localStorage.getItem('deskbloom-language')).toBe('fr')
+      setLanguage('en')
+    })
+
+    it('does not reload when the language stays the same', async () => {
+      const onLanguageChange = vi.fn()
+      const props = { dashboard: dashboard(), catalog, onSaveProfile: vi.fn(), onSaveHabit: vi.fn(), onReset: vi.fn(), onClose: vi.fn(), onLanguageChange }
+      render(<Settings {...props} />)
+      fireEvent.click(screen.getByText('Save'))
+      await waitFor(() => expect(props.onClose).toHaveBeenCalled())
+      expect(onLanguageChange).not.toHaveBeenCalled()
+    })
+  })

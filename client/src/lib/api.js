@@ -1,4 +1,5 @@
 import { isSimulated, now } from './clock.js'
+import { getLanguage, t } from './i18n.js'
 
 const TOKEN_KEY = 'mindful-minion-device-token'
 
@@ -17,7 +18,7 @@ export class ApiError extends Error {
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export async function request(path, { method = 'GET', body } = {}) {
-  const headers = { Accept: 'application/json', 'X-Time-Zone': timeZone() }
+  const headers = { Accept: 'application/json', 'X-Time-Zone': timeZone(), 'X-Language': getLanguage() }
   const token = getToken()
   if (token) headers['X-Device-Token'] = token
   if (isSimulated()) headers['X-Test-Time'] = now().toISOString()
@@ -32,7 +33,7 @@ export async function request(path, { method = 'GET', body } = {}) {
   if (response.status === 204) return null
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new ApiError(response.status, data.errors || [data.error || 'Something went wrong'])
+    throw new ApiError(response.status, data.errors || [data.error || t('Something went wrong')])
   }
   return data
 }

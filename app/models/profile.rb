@@ -20,9 +20,42 @@ class Profile < ApplicationRecord
   validate :work_end_after_start
   validate :workdays_are_valid
   validate :day_has_a_reminder
+  validate :mix_is_valid
+  validate :quiet_hours_are_valid
 
+  # Up to this many extra habits can take turns with the main habit.
+  MAX_MIX = 4
+
+  # The main habit, picked in onboarding or settings.
   def active_habit
     habits.find_by(active: true)
+  end
+
+  # The extra habits in the daily mix, without the main one.
+  def mix_list
+    main = active_habit&.kind
+    mix_kinds.to_s.split(",").map(&:strip).reject { |k| k.blank? || k == main }.uniq
+  end
+
+  # The habits of the day, in the order they take turns: main first, then the mix.
+  def rotation
+    main = active_habit
+    return [] unless main
+
+    [ main ] + mix_list.map { |kind| mix_habit(kind) }
+  end
+
+  # The habit for the next break today: each "I did it" moves on to the next one in the mix.
+  def current_habit(date)
+    list = rotation
+    return if list.empty?
+
+    list[check_ins.done.where(on_date: date).count % list.size]
+  end
+
+  # Quiet hours: no reminders, and no breaks counted, between quiet_start and quiet_end.
+  def quiet?(hhmm)
+    quiet_start.present? && quiet_end.present? && hhmm >= quiet_start && hhmm < quiet_end
   end
 
   def workday_numbers
@@ -39,7 +72,9 @@ class Profile < ApplicationRecord
 
     start = minutes(work_start)
     finish = minutes(work_end)
-    (start + reminder_interval_minutes...finish).step(reminder_interval_minutes).map { |m| format("%02d:%02d", m / 60, m % 60) }
+    (start + reminder_interval_minutes...finish).step(reminder_interval_minutes)
+                                                .map { |m| format("%02d:%02d", m / 60, m % 60) }
+                                                .reject { |slot| quiet?(slot) }
   end
 
   # How many "I did it" make a full day: one per reminder.
@@ -82,11 +117,38 @@ class Profile < ApplicationRecord
       meeting_buffer_minutes: meeting_buffer_minutes,
       snooze_minutes: snooze_minutes,
       music_enabled: music_enabled,
-      sounds_enabled: sounds_enabled
+      sounds_enabled: sounds_enabled,
+      mix_kinds: mix_list,
+      quiet_start: quiet_start,
+      quiet_end: quiet_end
     }
   end
 
   private
+
+  # A habit of the mix keeps its own row for its check-ins; an old one is reused.
+  def mix_habit(kind)
+    habits.where(kind: kind, active: false).order(:id).last ||
+      habits.create!(kind: kind, active: false, duration_minutes: HabitCatalog.fetch(kind)[:default_duration])
+  end
+
+  def mix_is_valid
+    kinds = mix_kinds.to_s.split(",").map(&:strip).reject(&:blank?)
+    errors.add(:mix_kinds, "can only use the habits on the list") if (kinds - HabitCatalog.kinds).any?
+    errors.add(:mix_kinds, "can have at most #{MAX_MIX} extra habits") if kinds.uniq.size > MAX_MIX
+  end
+
+  def quiet_hours_are_valid
+    return if quiet_start.blank? && quiet_end.blank?
+
+    if quiet_start.blank? || quiet_end.blank?
+      errors.add(:base, "Quiet hours need a start and an end")
+    elsif quiet_start !~ TIME_FORMAT || quiet_end !~ TIME_FORMAT
+      errors.add(:base, "Quiet hours must look like 12:30")
+    elsif quiet_end <= quiet_start
+      errors.add(:quiet_end, "should be after the quiet start")
+    end
+  end
 
   def minutes(hhmm)
     h, m = hhmm.split(":").map(&:to_i)

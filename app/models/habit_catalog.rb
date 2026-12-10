@@ -46,6 +46,22 @@ module HabitCatalog
       durations: [ 1, 2, 3 ],
       default_duration: 1
     },
+    # For everyone who'd rather stay seated, including wheelchair users or anyone with limited mobility.
+    "seated_stretch" => {
+      title: "Seated stretch",
+      emoji: "🪑",
+      description: "Gentle stretches you can do without leaving your chair.",
+      instruction: "Stay seated and stretch gently.",
+      steps: [
+        "Sit tall with your feet flat on the floor",
+        "Slowly turn your head left, then right, 5 times",
+        "Reach both arms up and hold for 3 slow breaths",
+        "Hold the chair and gently twist to each side"
+      ],
+      tip: "Stay seated and move gently, never into pain.",
+      durations: [ 1, 2, 3 ],
+      default_duration: 2
+    },
     # For long screen days: a short breathing break calms the mind and eases stress.
     "breathe" => {
       title: "Deep breathing",
@@ -64,7 +80,16 @@ module HabitCatalog
     }
   }.freeze
 
+  TEXT = %i[title description instruction tip].freeze
+
   def self.kinds = HABITS.keys
-  def self.fetch(kind) = HABITS.fetch(kind)
-  def self.as_json = HABITS.map { |kind, data| data.merge(kind: kind) }
+
+  # A habit's details in the current language (see Lingo).
+  def self.fetch(kind)
+    data = HABITS.fetch(kind)
+    data.merge(data.slice(*TEXT).compact.transform_values { |text| Lingo.t(text) })
+        .merge(steps: data[:steps].map { |step| Lingo.t(step) })
+  end
+
+  def self.as_json = kinds.map { |kind| fetch(kind).merge(kind: kind) }
 end

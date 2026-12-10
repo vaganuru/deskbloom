@@ -21,7 +21,8 @@ class CheckInRecorder
       check_in = @habit.check_ins.create(status: status, note: note, on_date: @today, duration_minutes: duration, created_at: @at)
       if check_in.persisted? && status == "done"
         @habit.update!(remind_at: nil)
-        @habit.increment!(:minions_grown) if minion.max? && !before.max?
+        # The main habit keeps the count, whichever habit of the mix finished the day.
+        (@habit.profile.active_habit || @habit).increment!(:minions_grown) if minion.max? && !before.max?
       end
     end
 

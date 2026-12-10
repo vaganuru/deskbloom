@@ -118,7 +118,7 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 .minion--wiggle { animation: wiggle 0.5s ease-in-out 2; }
 .minion--still { animation: none; }
 .minion--act-water { animation: sip 2.4s ease-in-out infinite; }
-.minion--act-stretch { animation: stretch 3s ease-in-out infinite; }
+.minion--act-stretch, .minion--act-seated_stretch { animation: stretch 3s ease-in-out infinite; }
 .minion--act-walk { animation: march 0.8s ease-in-out infinite; }
 .minion--act-rest_eyes { animation: bob 5s ease-in-out infinite; }
 .minion--act-breathe { animation: breathe 14s ease-in-out infinite; }
@@ -175,3 +175,16 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 .test-panel { border: 2px dashed #b9a6f5; }
 .habit-grid--compact .habit-option { padding: 10px; }
 .habit-option:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Daily mix, focus pause and comfort settings */
+.task__mix { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--muted); }
+.task__mix-item { padding: 2px 8px; border-radius: 999px; background: #f1f9ea; }
+.task__mix-item--now { background: var(--green); color: #fff; font-weight: 700; }
+.focus { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mix-grid .habit-option { padding: 8px; }
+
+/* Larger text: everything scales from the root size. */
+html.large-text { font-size: 118%; }
+html.large-text .app { max-width: 820px; }
+/* Calmer motion: the same as the system's "reduce motion" setting. */
+html.calm-motion *, html.calm-motion *::before, html.calm-motion *::after { animation: none !important; transition: none !important; }

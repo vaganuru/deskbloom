@@ -42,7 +42,7 @@ end
 
 RSpec.describe HabitCatalog do
   it "offers four habits with instructions and durations" do
-    expect(described_class.kinds).to eq(%w[water stretch walk rest_eyes breathe])
+    expect(described_class.kinds).to eq(%w[water stretch walk rest_eyes seated_stretch breathe])
     described_class.as_json.each do |habit|
       expect(habit).to include(:kind, :title, :instruction, :durations, :default_duration)
       expect(habit[:durations]).to include(habit[:default_duration])

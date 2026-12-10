@@ -1,0 +1,15 @@
+{
+  "name": "DeskBloom",
+  "short_name": "DeskBloom",
+  "description": "Little breaks for remote workers. Grow Pip, a green apple buddy, one small habit at a time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3fbec",
+  "theme_color": "#3f7f22",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

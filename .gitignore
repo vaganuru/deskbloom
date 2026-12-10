@@ -15,9 +15,8 @@
 
 # Frontend
 /client/node_modules/
-/public/index.html
-/public/assets/
 
 .DS_Store
 /client/.env.local
 /client/.env*.local
+/public/*

@@ -22,6 +22,13 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 🍏 **Pip does the break with you** | While the break timer runs, Pip acts out the same habit: sips from a little glass of water, stretches, marches along on a walk, closes their eyes for an eye break, or breathes in and out with a "Breathe in… Hold… Breathe out" count. |
 | 👋 **Tap Pip** | Tap Pip for a wiggle, a soft "boop" (muted with sounds) and a short line that fits the moment: Pip's stage, your habit and the time of day. |
 | 🌳 **Pip's orchard** | Every day Pip grows fully, a little Pip is planted in the orchard. It shows only the good days, with no streaks to lose. |
+| 🔀 **Daily mix** | Add up to 4 more habits in Settings. They take turns with your main habit, one break at a time (for example 💧 → 🤸 → 👀 → and around again). The task card shows whose turn it is. |
+| 🤫 **Quiet hours** | Pick a quiet time, such as lunch, with no reminders. Those slots drop out of the day, so the daily goal shrinks to match. |
+| 🎯 **Focus mode** | In a meeting or deep work? Pause reminders for 30 minutes, 1 hour or 2 hours. Breaks can still be taken, and reminders come back on their own. |
+| 🪑 **Seated stretch** | A sixth habit with gentle stretches you can do without leaving your chair, for wheelchair users and anyone with limited mobility. |
+| 🔠 **Comfort settings** | Larger text and calmer motion (no bouncing or moving animations), saved on the device. The app also follows the system's "reduce motion" setting. |
+| 🌍 **7 languages** | English (default), German, French, Italian, Spanish, Hindi and Telugu. Pick one in Settings → Comfort & language. Every screen, Pip's lines, the habits, the reports and error messages are translated; a test fails if any text is missing in any language. |
+| 📲 **Installable** | A web app manifest, a Pip app icon and a small service worker, so DeskBloom can be installed from the browser and opens from the home screen or desktop like an app. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
@@ -157,16 +164,27 @@ Good to know:
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 116 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 170 tests, coverage report in client/coverage/index.html
+bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
+cd client && npm run coverage     # frontend: 201 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 116 | 99.5% | 98% |
-| React (Vitest + V8) | 170 | 99.8% | 98% |
+| Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
+| React (Vitest + V8) | 201 | 99.9% | 97.7% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
+
+## Translations
+
+The English text is the key in both apps, so code stays readable: `t('Next')` in React and `Lingo.t("Drink water")` in Rails.
+
+- Browser text: `client/src/locales/<language>.json`
+- Server text (habits, growth stages, reports, errors): `config/lingo/<language>.yml`
+- The app sends the chosen language in the `X-Language` header.
+- `client/src/locales/locales.test.js` and `spec/models/lingo_spec.rb` check that every text exists in every language, with the same `{placeholders}`.
+
+The translations were written with AI help. Before a public release, ask a native speaker to review each language.
 
 ## Notes
 

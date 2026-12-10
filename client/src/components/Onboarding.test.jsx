@@ -33,7 +33,7 @@ describe('Onboarding', () => {
     expect(screen.getByText(/That's 5 breaks a day/)).toBeInTheDocument()
     await user.click(screen.getByText('Next'))
 
-    expect(screen.getByText(/One habit, once a day, on your workdays/)).toBeInTheDocument()
+    expect(screen.getByText(/Start with one habit/)).toBeInTheDocument()
     const continueBtn = screen.getByText('Continue')
     expect(continueBtn).toBeDisabled()
     await user.click(screen.getByText('Short walk'))

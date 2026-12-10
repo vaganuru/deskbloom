@@ -1,3 +1,5 @@
+import { getLanguage, t } from './i18n.js'
+
 // "10:00" + a date -> Date at that local time.
 export function atTime(hhmm, base = new Date()) {
   const [h, m] = hhmm.split(':').map(Number)
@@ -36,7 +38,7 @@ export function nextWorkdayAt(hhmm, workdays, now = new Date()) {
 export function dayLabel(date, now = new Date()) {
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  if (date.toDateString() === tomorrow.toDateString()) return 'tomorrow'
-  return date.toLocaleDateString('en-GB', { weekday: 'long' })
+  if (date.toDateString() === tomorrow.toDateString()) return t('tomorrow')
+  return date.toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'long' })
 }
 

@@ -4,6 +4,11 @@
 class HabitReport
   PERIODS = { "day" => 1, "week" => 7, "month" => 30 }.freeze
   STEPS_PER_WALK_MINUTE = 100 # a gentle walking pace, used for an estimate only
+  TREND = {
+    "day" => "That's {n}% more breaks than the day before. Great momentum!",
+    "week" => "That's {n}% more breaks than the week before. Great momentum!",
+    "month" => "That's {n}% more breaks than the month before. Great momentum!"
+  }.freeze
 
   def initialize(profile, period:, today:)
     @profile = profile
@@ -44,8 +49,8 @@ class HabitReport
     done.select { |c| kinds.include?(c.habit.kind) }.sum(&:duration_minutes)
   end
 
-  def count_for(done, kind)
-    done.count { |c| c.habit.kind == kind }
+  def count_for(done, *kinds)
+    done.count { |c| kinds.include?(c.habit.kind) }
   end
 
   def totals(done)
@@ -60,8 +65,8 @@ class HabitReport
     walk = minutes_for(done, "walk")
     {
       physical: {
-        active_minutes: minutes_for(done, "stretch", "walk"),
-        stretches: count_for(done, "stretch"),
+        active_minutes: minutes_for(done, "stretch", "seated_stretch", "walk"),
+        stretches: count_for(done, "stretch", "seated_stretch"),
         walks: count_for(done, "walk"),
         estimated_steps: walk * STEPS_PER_WALK_MINUTE
       },
@@ -115,21 +120,23 @@ class HabitReport
   def highlights(done)
     list = []
     well = wellbeing(done)
-    list << "You took #{done.size} healthy #{done.size == 1 ? 'break' : 'breaks'} away from your screen." if done.any?
-    list << "You moved your body for #{well[:physical][:active_minutes]} minutes." if well[:physical][:active_minutes].positive?
-    if well[:physical][:estimated_steps].positive?
-      list << "Your walks added roughly #{well[:physical][:estimated_steps]} steps."
-    end
-    list << "You drank #{well[:hydration][:glasses]} mindful glasses of water." if well[:hydration][:glasses].positive?
-    list << "You gave your eyes #{well[:eyes][:eye_breaks]} screen breaks." if well[:eyes][:eye_breaks].positive?
+    list << Lingo.plural(done.size, "You took {n} healthy break away from your screen.", "You took {n} healthy breaks away from your screen.") if done.any?
+    active = well[:physical][:active_minutes]
+    list << Lingo.plural(active, "You moved your body for {n} minute.", "You moved your body for {n} minutes.") if active.positive?
+    steps = well[:physical][:estimated_steps]
+    list << Lingo.t("Your walks added roughly {n} steps.", n: steps) if steps.positive?
+    glasses = well[:hydration][:glasses]
+    list << Lingo.plural(glasses, "You drank {n} mindful glass of water.", "You drank {n} mindful glasses of water.") if glasses.positive?
+    eyes = well[:eyes][:eye_breaks]
+    list << Lingo.plural(eyes, "You gave your eyes {n} screen break.", "You gave your eyes {n} screen breaks.") if eyes.positive?
     breaths = well[:mind][:breathing_breaks]
-    list << "You took #{breaths} calming breathing #{breaths == 1 ? 'break' : 'breaks'} for your mind." if breaths.positive?
+    list << Lingo.plural(breaths, "You took {n} calming breathing break for your mind.", "You took {n} calming breathing breaks for your mind.") if breaths.positive?
     full = full_days(done)
-    list << "Pip grew into a fully grown, crowned apple on #{full} #{full == 1 ? 'day' : 'days'}! 🍏" if full.positive?
+    list << Lingo.plural(full, "Pip grew into a fully grown, crowned apple on {n} day! 🍏", "Pip grew into a fully grown, crowned apple on {n} days! 🍏") if full.positive?
     change = trend(done.size)[:change_percent]
-    list << "That's #{change}% more breaks than the #{@period == 'day' ? 'day' : @period} before. Great momentum!" if change&.positive?
-    list << "You took time to reflect on your day. Self-awareness is growth too." if reflections.any?
-    list << "Every day is a fresh seed. Your next break is a great place to start. 🌱" if list.empty?
+    list << Lingo.t(TREND.fetch(@period), n: change) if change&.positive?
+    list << Lingo.t("You took time to reflect on your day. Self-awareness is growth too.") if reflections.any?
+    list << Lingo.t("Every day is a fresh seed. Your next break is a great place to start. 🌱") if list.empty?
     list
   end
 end

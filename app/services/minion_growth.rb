@@ -58,9 +58,9 @@ class MinionGrowth
       goal: goal,
       level: stage.level,
       stage: stage.key,
-      stage_name: stage.name,
-      message: stage.message,
-      next_stage_name: next_stage&.name,
+      stage_name: Lingo.t(stage.name),
+      message: Lingo.t(stage.message),
+      next_stage_name: next_stage && Lingo.t(next_stage.name),
       points_to_next: points_to_next,
       progress_percent: progress_percent,
       max: max?
@@ -68,6 +68,6 @@ class MinionGrowth
   end
 
   def self.stages_json
-    STAGES.map { |s| { level: s.level, key: s.key, name: s.name } }
+    STAGES.map { |s| { level: s.level, key: s.key, name: Lingo.t(s.name) } }
   end
 end

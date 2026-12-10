@@ -135,4 +135,21 @@ describe('TaskCard', () => {
     expect(screen.getByText('Drink water for 1 minute:')).toBeInTheDocument()
     expect(screen.getByText('1 minute · break 1 of 7 today')).toBeInTheDocument()
   })
+
+  it("shows today's mix and whose turn it is", () => {
+    const rotation = [
+      { kind: 'water', title: 'Drink water', emoji: '💧' },
+      { kind: 'seated_stretch', title: 'Seated stretch', emoji: '🪑' },
+    ]
+    const d = dashboard()
+    setup({ rotation, today: { ...d.today, done_count: 3 } })
+    const list = screen.getByRole('list', { name: "Today's mix" })
+    expect(list).toHaveTextContent('Drink water')
+    expect(screen.getByText(/Seated stretch/).closest('li')).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('hides the mix for a single habit', () => {
+    setup()
+    expect(screen.queryByRole('list', { name: "Today's mix" })).toBeNull()
+  })
 })
