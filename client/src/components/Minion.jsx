@@ -1,7 +1,6 @@
 // Pip, the green apple buddy. One original SVG character that grows through 6 stages.
 const GREEN = '#7ccf4c'
 const GREEN_DARK = '#4e9a2a'
-const SOIL = '#8b5e3c'
 
 // Pip's faces: happy, calm, rest (eyes closed), proud, surprised and sleepy.
 // Open eyes blink every few seconds (see .minion-eyes in styles.css).
@@ -128,26 +127,98 @@ function Apple({ size, mood, arms, crown }) {
   )
 }
 
+// A little flower for the garden bed.
+function Flower({ x, y, petal, size = 1 }) {
+  const r = 3 * size
+  return (
+    <g className="garden-flower">
+      {[0, 72, 144, 216, 288].map((a) => (
+        <circle key={a} cx={x + Math.cos((a * Math.PI) / 180) * r} cy={y + Math.sin((a * Math.PI) / 180) * r} r={r * 0.85} fill={petal} />
+      ))}
+      <circle cx={x} cy={y} r={r * 0.7} fill="#ffd54a" />
+    </g>
+  )
+}
+
+// The garden bed under Pip: a sunny glow, rich soil, fresh grass and a few colourful flowers.
 function Soil() {
-  return <ellipse cx="100" cy="182" rx="60" ry="12" fill={SOIL} opacity="0.85" />
+  return (
+    <g className="garden">
+      <Glow />
+      <ellipse cx="100" cy="185" rx="66" ry="12" fill="#6e4325" />
+      <ellipse cx="100" cy="181" rx="62" ry="9" fill="#9a6440" />
+      <ellipse cx="100" cy="177" rx="60" ry="6" fill="#7fd858" />
+      <g fill="#5cbf3a">
+        <path d="M46 178 l3 -10 l3 10z M58 176 l2 -8 l3 8z M140 176 l2 -9 l3 9z M152 178 l3 -10 l3 10z" />
+        <path d="M74 175 l2 -7 l2 7z M124 175 l2 -7 l2 7z" />
+      </g>
+      <g fill="#a6ec7c">
+        <path d="M51 178 l2 -7 l2 7z M146 177 l2 -7 l2 7z M66 176 l2 -6 l2 6z M132 176 l2 -6 l2 6z" />
+      </g>
+      <Flower x={52} y={170} petal="#ff8fb1" />
+      <Flower x={150} y={170} petal="#ffffff" />
+      <Flower x={138} y={178} petal="#c9a7ff" size={0.7} />
+      <Flower x={64} y={180} petal="#ffb36b" size={0.7} />
+      <ellipse cx="84" cy="188" rx="3" ry="1.6" fill="#c8b6a6" />
+      <ellipse cx="118" cy="189" rx="2.4" ry="1.3" fill="#c8b6a6" />
+    </g>
+  )
+}
+
+// A soft sunny glow behind the youngest stages.
+function Glow() {
+  return (
+    <g className="garden-glow">
+      <circle cx="100" cy="140" r="62" fill="#fff4b8" opacity="0.5" />
+      <circle cx="100" cy="140" r="40" fill="#fff9d9" opacity="0.55" />
+    </g>
+  )
+}
+
+// A shiny golden seed with Pip's face.
+function Seed({ cy, mood }) {
+  return (
+    <g className="pip-seed">
+      <ellipse cx="100" cy={cy} rx="21" ry="16.5" fill="#ffd166" stroke="#d99418" strokeWidth="2" />
+      <ellipse cx="100" cy={cy + 6} rx="17" ry="8" fill="#f6b93b" opacity="0.6" />
+      <ellipse cx="91" cy={cy - 8} rx="6" ry="3.2" fill="#fff" opacity="0.6" transform={`rotate(-20 91 ${cy - 8})`} />
+      <Face cx={100} cy={cy - 1} scale={0.55} mood={mood} />
+    </g>
+  )
+}
+
+function Twinkle({ x, y, size = 1, color = '#ffd54a' }) {
+  const k = size
+  return <path className="garden-twinkle" d={`M${x} ${y - 6 * k} l${1.6 * k} ${4.4 * k} l${4.4 * k} ${1.6 * k} l${-4.4 * k} ${1.6 * k} l${-1.6 * k} ${4.4 * k} l${-1.6 * k} ${-4.4 * k} l${-4.4 * k} ${-1.6 * k} l${4.4 * k} ${-1.6 * k}z`} fill={color} />
 }
 
 const STAGE_ART = {
   seed: ({ mood }) => (
     <g>
       <Soil />
-      <ellipse cx="100" cy="166" rx="18" ry="14" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
-      <Face cx={100} cy={165} scale={0.5} mood={mood || 'calm'} />
+      <path d="M100 148 q-1 -8 5 -12" stroke="#4caf50" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M105 136 q8 -6 14 0 q-7 6 -14 0z" fill="#8be04e" stroke="#4caf50" strokeWidth="1" />
+      <Seed cy={164} mood={mood || 'calm'} />
+      <Twinkle x={66} y={140} />
+      <Twinkle x={138} y={132} size={0.7} color="#ff8fb1" />
+      <Twinkle x={142} y={158} size={0.5} />
     </g>
   ),
   sprout: ({ mood }) => (
     <g>
       <Soil />
-      <path d="M100 160 q-2 -22 2 -38" stroke={GREEN_DARK} strokeWidth="4" fill="none" />
-      <Leaf x={101} y={124} size={0.9} />
-      <Leaf x={101} y={130} size={0.7} flip />
-      <ellipse cx="100" cy="168" rx="18" ry="13" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
-      <Face cx={100} cy={167} scale={0.5} mood={mood} />
+      <path d="M100 152 q-3 -20 2 -40" stroke="#4caf50" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M102 116 q16 -20 34 -10 q-14 18 -34 10z" fill="#8be04e" stroke="#4caf50" strokeWidth="1.5" />
+      <path d="M104 114 q14 -6 26 -6" stroke="#5cbf3a" strokeWidth="1.5" fill="none" />
+      <path d="M101 126 q-16 -16 -32 -8 q12 16 32 8z" fill="#a6ec7c" stroke="#4caf50" strokeWidth="1.5" />
+      <path d="M99 124 q-12 -5 -24 -5" stroke="#5cbf3a" strokeWidth="1.5" fill="none" />
+      <g className="garden-dew">
+        <path d="M126 104 q3 5 0 7 q-3 -2 0 -7z" fill="#9fdcff" stroke="#5aa9d6" strokeWidth="0.8" />
+        <circle cx="125.4" cy="108" r="0.8" fill="#fff" />
+      </g>
+      <Seed cy={166} mood={mood} />
+      <Twinkle x={62} y={134} size={0.7} color="#ff8fb1" />
+      <Twinkle x={146} y={146} size={0.6} />
     </g>
   ),
   sapling: ({ mood }) => (

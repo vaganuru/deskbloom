@@ -94,6 +94,9 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 .minion--nudge { animation: nudge 0.5s ease-in-out 4; }
 .minion--levelup { animation: levelup 1.2s ease-out 2; }
 .minion-sparkles { animation: twinkle 1.4s ease-in-out infinite; }
+.garden-twinkle { animation: twinkle 1.8s ease-in-out infinite; }
+.garden-twinkle:nth-of-type(2n) { animation-delay: 0.6s; }
+.garden-flower { transform-box: fill-box; transform-origin: center bottom; animation: sway 3.5s ease-in-out infinite; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
 @keyframes enter { from { transform: scale(0.2) translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -101,6 +104,7 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 @keyframes hug { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12, 0.92); } }
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 @keyframes levelup { 0% { transform: scale(1); filter: none; } 50% { transform: scale(1.25) translateY(-12px); filter: drop-shadow(0 0 12px #ffd54a); } 100% { transform: scale(1); } }
+@keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
@@ -138,10 +142,10 @@ fieldset { border: 1px solid #e3eedc; border-radius: 12px; margin: 12px 0; }
 .orchard__trees { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; }
 .orchard__tree { position: relative; background: #f1f9ea; border-radius: 14px; padding: 2px; }
 .orchard__emoji { position: absolute; right: 2px; bottom: 0; font-size: 0.8rem; }
-.orchard .minion-sparkles { animation: none; }
+.orchard .minion-sparkles, .orchard .garden-flower { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .minion, .confetti, .nudge, .celebration__card, .minion-sparkles, .minion-cup, .minion-steps, .pip-bubble, .minion-eyes { animation: none !important; }
+  .minion, .confetti, .nudge, .celebration__card, .minion-sparkles, .minion-cup, .minion-steps, .pip-bubble, .minion-eyes, .garden-twinkle, .garden-flower { animation: none !important; }
 }
 
 .task__steps { margin: 6px 0; padding-left: 1.3em; line-height: 1.7; }
