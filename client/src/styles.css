@@ -213,3 +213,37 @@ html.corner-mode, html.corner-mode body { background: transparent; min-height: 0
 .lang__item--on::after { content: ' ✓'; }
 .icon-btn svg { stroke-width: 2.4; }
 .lang__code { color: #1f4d12; }
+
+/* Soft-touch buttons: a gentle tint, a soft shadow, a smooth lift on hover and a small
+   press when clicked. Same feel everywhere, and easy to see. */
+.btn, .chip, .icon-btn, .habit-option {
+  transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4), box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn { background: #f4fbef; border-color: #4f8f30; color: #1f4d12; box-shadow: 0 2px 6px rgba(31, 77, 18, 0.12); }
+.btn:hover:not(:disabled) { background: #e6f6da; box-shadow: 0 6px 14px rgba(31, 77, 18, 0.18); transform: translateY(-2px); }
+.btn--primary { background: linear-gradient(180deg, #4f9a2c, #3a7a1f); border-color: #336b1b; color: #fff; box-shadow: 0 4px 12px rgba(58, 122, 31, 0.35); }
+.btn--primary:hover:not(:disabled) { background: linear-gradient(180deg, #57a632, #3f8322); box-shadow: 0 8px 18px rgba(58, 122, 31, 0.4); }
+.btn--ghost { background: transparent; box-shadow: none; }
+.btn--ghost:hover:not(:disabled) { background: #eef8e6; box-shadow: none; }
+.btn--danger { background: #9b1c1c; border-color: #9b1c1c; color: #fff; }
+.btn:active:not(:disabled), .chip:active, .icon-btn:active, .habit-option:active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+  box-shadow: 0 1px 3px rgba(31, 77, 18, 0.15);
+  transition-duration: 0.06s;
+}
+.btn:focus-visible, .chip:focus-visible, .habit-option:focus-visible { outline: 3px solid #9ad66f; outline-offset: 2px; }
+.chip { border-color: #a9d18f; color: #1f4d12; box-shadow: 0 1px 4px rgba(31, 77, 18, 0.1); }
+.chip:hover { border-color: #4f8f30; background: #f1faea; transform: translateY(-1px); }
+.chip--on { background: linear-gradient(180deg, #7ccf4c, #5fb236); border-color: #3f7f22; color: #fff; }
+.chip--on:hover { background: linear-gradient(180deg, #85d656, #64b93a); color: #fff; }
+.icon-btn { background: #f4fbef; box-shadow: 0 2px 8px rgba(31, 77, 18, 0.14); }
+.icon-btn:hover { box-shadow: 0 6px 14px rgba(31, 77, 18, 0.2); transform: translateY(-2px); }
+.habit-option { box-shadow: 0 2px 8px rgba(31, 77, 18, 0.08); }
+.habit-option:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(31, 77, 18, 0.14); border-color: #a9d18f; }
+.btn:disabled { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .icon-btn, .habit-option { transition: none; }
+  .btn:hover:not(:disabled), .icon-btn:hover, .chip:hover, .habit-option:hover:not(:disabled) { transform: none; }
+}
+html.calm-motion .btn:hover, html.calm-motion .icon-btn:hover, html.calm-motion .chip:hover { transform: none !important; }
