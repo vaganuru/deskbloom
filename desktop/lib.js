@@ -25,7 +25,9 @@ function onSomeScreen(position, workAreas, size = PIP_SIZE) {
   )
 }
 
-const DEFAULTS = { serverUrl: 'http://localhost:3000', corner: 'bottom-right', position: null, pipHidden: false }
+const LOCAL_SERVER = 'http://localhost:3000'
+// serverUrl stays empty until someone picks one, so a built-in address (server.json) can apply.
+const DEFAULTS = { serverUrl: null, corner: 'bottom-right', position: null, pipHidden: false }
 
 // Settings live in a small JSON file in the app's user-data folder.
 function loadSettings(file) {
@@ -44,12 +46,32 @@ function saveSettings(file, settings) {
   fs.writeFileSync(file, JSON.stringify(settings, null, 2))
 }
 
-// The server's address: the DESKBLOOM_URL setting wins, then the saved one. No trailing slash.
-function serverUrl(env, settings) {
-  const raw = (env.DESKBLOOM_URL || settings.serverUrl || DEFAULTS.serverUrl).trim()
-  const url = new URL(raw)
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`DeskBloom needs an http or https address, not ${raw}`)
+// Checks an address and keeps only its origin, e.g. "https://bloom.example.test".
+function cleanServerUrl(raw) {
+  const text = String(raw || '').trim()
+  let url
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`)
+  } catch {
+    throw new Error(`"${text}" is not a web address`)
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`DeskBloom needs an http or https address, not ${text}`)
   return url.origin
+}
+
+// The address that comes with a shared installer (server.json, written when it was built).
+function bundledServerUrl(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')).serverUrl || null
+  } catch {
+    return null
+  }
+}
+
+// The server's address: DESKBLOOM_URL first, then the one picked in the app,
+// then the one built into the installer, and finally this computer.
+function serverUrl(env, settings, bundled = null) {
+  return cleanServerUrl(env.DESKBLOOM_URL || settings.serverUrl || bundled || LOCAL_SERVER)
 }
 
 // Only DeskBloom's own pages open inside the app; every other link opens in the browser.
@@ -66,4 +88,18 @@ function linuxAutostartEntry(execPath) {
   return ['[Desktop Entry]', 'Type=Application', 'Name=DeskBloom', 'Comment=Little breaks with Pip', `Exec="${execPath}"`, 'X-GNOME-Autostart-enabled=true', ''].join('\n')
 }
 
-module.exports = { CORNERS, PIP_SIZE, DEFAULTS, cornerPosition, onSomeScreen, loadSettings, saveSettings, serverUrl, isInternal, linuxAutostartEntry }
+module.exports = {
+  CORNERS,
+  PIP_SIZE,
+  DEFAULTS,
+  LOCAL_SERVER,
+  cornerPosition,
+  onSomeScreen,
+  loadSettings,
+  saveSettings,
+  cleanServerUrl,
+  bundledServerUrl,
+  serverUrl,
+  isInternal,
+  linuxAutostartEntry,
+}

@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [ main ]
+  # "Run workflow" on GitHub builds desktop installers for testers, with the server address built in.
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "DeskBloom server address for the desktop installers (optional)"
+        required: false
+        default: ""
 
 jobs:
   backend:
@@ -78,6 +85,12 @@ jobs:
       - run: npm ci
       - name: Test the desktop helpers
         run: npm test
+      - name: Build in the server address
+        if: ${{ inputs.server_url != '' }}
+        shell: bash
+        env:
+          SERVER_URL: ${{ inputs.server_url }}
+        run: npm run share -- "$SERVER_URL"
       - name: Build the installers
         run: npm run ${{ matrix.dist }}
       - uses: actions/upload-artifact@v4

@@ -13,6 +13,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
+    "share": "node share-address.js",
     "dist:win": "electron-builder --win nsis --publish never",
     "dist:linux": "electron-builder --linux AppImage deb --publish never"
   },
@@ -27,6 +28,10 @@
       "preload.js",
       "lib.js",
       "offline.html",
+      "offline.js",
+      "server.html",
+      "server.js",
+      "server.json",
       "build/icon.png",
       "build/tray.png"
     ],

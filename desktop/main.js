@@ -1,28 +1,45 @@
 // DeskBloom for Windows and Linux: Pip sits in a corner of the screen, always on top,
 // and the full app opens in its own window. Both windows show the DeskBloom web app
 // from the server (DESKBLOOM_URL, or the address saved in settings.json).
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, screen, shell } = require('electron')
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, screen, shell } = require('electron')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { CORNERS, PIP_SIZE, cornerPosition, onSomeScreen, loadSettings, saveSettings, serverUrl, isInternal, linuxAutostartEntry } =
-  require('./lib.js')
+const {
+  CORNERS,
+  PIP_SIZE,
+  cornerPosition,
+  onSomeScreen,
+  loadSettings,
+  saveSettings,
+  cleanServerUrl,
+  bundledServerUrl,
+  serverUrl,
+  isInternal,
+  linuxAutostartEntry,
+} = require('./lib.js')
 
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json')
 const ICON = path.join(__dirname, 'build', 'icon.png')
 const RETRY_MS = 30_000
 const CORNER_LABELS = { 'bottom-right': 'Bottom right', 'bottom-left': 'Bottom left', 'top-right': 'Top right', 'top-left': 'Top left' }
 
+// A shared installer carries the server address in server.json (see "Share with testers" in the README).
+const BUNDLED_SERVER = bundledServerUrl(path.join(__dirname, 'server.json'))
 let settings = loadSettings(SETTINGS_FILE)
-let server = serverUrl(process.env, settings)
+let server = serverUrl(process.env, settings, BUNDLED_SERVER)
 let mainWindow = null
 let pipWindow = null
 let tray = null
+let serverWindow = null
 let quitting = false
 
 // One DeskBloom at a time: starting it again just shows the open one.
 if (!app.requestSingleInstanceLock()) app.quit()
 app.on('second-instance', () => showMain())
+
+// Smoke tests capture window pictures; software drawing keeps that steady on any machine.
+if (process.env.DESKBLOOM_SMOKE) app.disableHardwareAcceleration()
 
 // Windows shows this name and icon on notifications.
 app.setAppUserModelId('app.deskbloom')
@@ -48,11 +65,11 @@ function keepOnServer(win) {
 }
 
 // If the server can't be reached, show a friendly page and try again every 30 seconds.
-function retryWhenOffline(win, url, offlinePage) {
+function retryWhenOffline(win, page, offlinePage) {
   win.webContents.on('did-fail-load', (_event, code, _desc, failedUrl, isMainFrame) => {
     if (!isMainFrame || code === -3 || failedUrl.startsWith('file:')) return // -3: navigation was replaced
     win.loadFile(path.join(__dirname, offlinePage))
-    setTimeout(() => !win.isDestroyed() && win.loadURL(url), RETRY_MS)
+    setTimeout(() => !win.isDestroyed() && win.loadURL(page()), RETRY_MS)
   })
 }
 
@@ -70,7 +87,7 @@ function createMain() {
     webPreferences,
   })
   keepOnServer(mainWindow)
-  retryWhenOffline(mainWindow, server, 'offline.html')
+  retryWhenOffline(mainWindow, () => server, 'offline.html')
   // Closing the window keeps DeskBloom running with Pip in the corner.
   mainWindow.on('close', (event) => {
     if (quitting) return
@@ -117,7 +134,7 @@ function createPip() {
   pipWindow.setAlwaysOnTop(true, 'floating')
   pipWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false })
   keepOnServer(pipWindow)
-  retryWhenOffline(pipWindow, `${server}/?view=corner`, 'offline.html')
+  retryWhenOffline(pipWindow, () => `${server}/?view=corner`, 'offline.html')
   pipWindow.once('ready-to-show', () => !settings.pipHidden && pipWindow.showInactive())
   // Remember where Pip was dragged to.
   pipWindow.on('moved', () => {
@@ -165,6 +182,47 @@ function setStartAtLogin(on) {
   refreshMenus()
 }
 
+// "Change server address…": a small window to paste a new DeskBloom link.
+function openServerWindow() {
+  if (serverWindow && !serverWindow.isDestroyed()) return serverWindow.focus()
+  serverWindow = new BrowserWindow({
+    width: 500,
+    height: 320,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    title: 'DeskBloom server address',
+    icon: ICON,
+    autoHideMenuBar: true,
+    backgroundColor: '#f3fbec',
+    webPreferences,
+  })
+  serverWindow.loadFile(path.join(__dirname, 'server.html'))
+}
+
+// Checks the new address answers like a DeskBloom server, then switches both windows to it.
+async function useServer(address) {
+  let next
+  try {
+    next = address ? cleanServerUrl(address) : serverUrl({}, {}, BUNDLED_SERVER)
+  } catch (e) {
+    return { ok: false, error: e.message }
+  }
+  try {
+    const response = await net.fetch(`${next}/up`, { signal: AbortSignal.timeout(8000) })
+    if (!response.ok) throw new Error(`status ${response.status}`)
+  } catch {
+    return { ok: false, error: `Can't reach DeskBloom at ${next}. Check the link and that the server is running.` }
+  }
+  settings.serverUrl = address ? next : null
+  save()
+  server = next
+  mainWindow.loadURL(server)
+  pipWindow.loadURL(`${server}/?view=corner`)
+  refreshMenus()
+  return { ok: true, server }
+}
+
 function buildMenu() {
   return Menu.buildFromTemplate([
     { label: 'Open DeskBloom', click: showMain },
@@ -176,6 +234,7 @@ function buildMenu() {
     { label: 'Start with my computer', type: 'checkbox', checked: startsAtLogin(), click: (item) => setStartAtLogin(item.checked) },
     { type: 'separator' },
     { label: `Server: ${server}`, enabled: false },
+    { label: 'Change server address…', click: openServerWindow },
     { label: 'Open settings file', click: () => shell.openPath(SETTINGS_FILE) },
     { type: 'separator' },
     {
@@ -201,22 +260,46 @@ function createTray() {
 
 ipcMain.on('open-main', showMain)
 ipcMain.on('pip-menu', (event) => buildMenu().popup({ window: BrowserWindow.fromWebContents(event.sender) }))
+// Only the app's own pages (the address window and the offline page) may change the server.
+const fromAppPage = (event) => (event.senderFrame?.url || '').startsWith('file:')
+ipcMain.on('change-server', (event) => fromAppPage(event) && openServerWindow())
+ipcMain.handle('server:current', () => server)
+ipcMain.handle('server:save', (event, address) => (fromAppPage(event) ? useServer(address) : { ok: false, error: 'Not allowed' }))
 
-// Smoke test: DESKBLOOM_SMOKE=folder saves pictures of both windows there, then quits.
+// Smoke test: DESKBLOOM_SMOKE=folder saves pictures of the windows there, notes any
+// crashed page, then quits.
+const crashes = []
+app.on('render-process-gone', (_event, contents, details) => crashes.push({ page: contents.getURL(), reason: details.reason }))
+
 async function smokeTest(folder) {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const errors = []
+  const picture = async (name, win) => {
+    try {
+      fs.writeFileSync(path.join(folder, name), (await win.webContents.capturePage()).toPNG())
+    } catch (e) {
+      errors.push(`${name}: ${e.message}`)
+    }
+  }
   await wait(6000)
   fs.mkdirSync(folder, { recursive: true })
   pipWindow.showInactive()
-  fs.writeFileSync(path.join(folder, 'pip.png'), (await pipWindow.webContents.capturePage()).toPNG())
+  await picture('pip.png', pipWindow)
   showMain()
   await wait(3000)
-  fs.writeFileSync(path.join(folder, 'main.png'), (await mainWindow.webContents.capturePage()).toPNG())
+  await picture('main.png', mainWindow)
+  openServerWindow()
+  await wait(3000)
+  await picture('server.png', serverWindow)
   const [px, py] = pipWindow.getPosition()
-  fs.writeFileSync(
-    path.join(folder, 'report.json'),
-    JSON.stringify({ server, pip: { x: px, y: py, onTop: pipWindow.isAlwaysOnTop(), visible: pipWindow.isVisible() }, workArea: screen.getPrimaryDisplay().workArea }, null, 2),
-  )
+  const report = {
+    server,
+    pip: { x: px, y: py, onTop: pipWindow.isAlwaysOnTop(), visible: pipWindow.isVisible() },
+    workArea: screen.getPrimaryDisplay().workArea,
+    errors,
+    crashes,
+  }
+  fs.writeFileSync(path.join(folder, 'report.json'), JSON.stringify(report, null, 2))
   quitting = true
   app.quit()
 }

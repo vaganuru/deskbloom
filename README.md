@@ -196,7 +196,16 @@ npm run dist:win               # Windows installer: dist/DeskBloom Setup 1.0.0.e
 npm run dist:linux             # Ubuntu: AppImage and .deb (build this on Linux)
 ```
 
-- **Server address:** set it with `DESKBLOOM_URL`, or in `settings.json` (right-click Pip → Open settings file).
+- **Server address:** right-click Pip → **Change server address…** and paste the link (DeskBloom checks it answers first). `DESKBLOOM_URL` also works for developers.
+
+### Share with testers
+
+1. Keep DeskBloom running and reachable, for example with the Cloudflare tunnel (see "Share it online").
+2. Build the address into the installers, so testers don't have to type it:
+   - **Windows, on this computer:** `cd desktop`, `npm run share -- https://your-link.trycloudflare.com`, then `npm run dist:win`. The installer is `desktop/dist/DeskBloom Setup 1.0.0.exe`.
+   - **Windows and Ubuntu, on GitHub:** Actions → CI → **Run workflow**, paste the link into "DeskBloom server address", run. The installers are under the run's **Artifacts**.
+3. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Ubuntu: `sudo apt install ./deskbloom-desktop_1.0.0_amd64.deb`, or make the AppImage executable and run it.
+4. If the link changes (a quick tunnel gets a new address when it restarts), testers right-click Pip → **Change server address…** and paste the new one.
 - **Installers from CI:** every push builds the Windows installer and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
 - **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
 - **Ubuntu tray icon:** GNOME needs the "AppIndicator" extension to show tray icons (Ubuntu includes it). Pip in the corner works either way.
