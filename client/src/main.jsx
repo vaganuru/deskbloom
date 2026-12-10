@@ -5,6 +5,7 @@ import './styles.css'
 import { applyPrefs } from './lib/prefs.js'
 
 applyPrefs()
+if (new URLSearchParams(window.location.search).get('view') === 'corner') document.documentElement.classList.add('corner-mode')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

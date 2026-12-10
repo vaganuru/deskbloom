@@ -5,8 +5,16 @@ import Minion from './components/Minion.jsx'
 import { api, clearToken, getToken, setToken } from './lib/api.js'
 import { APP_NAME } from './lib/constants.js'
 import { t } from './lib/i18n.js'
+import CornerPip from './components/CornerPip.jsx'
+import { announceChange, isCornerView } from './lib/desktop.js'
 
 export default function App() {
+  // The desktop app's little corner window shows only Pip.
+  if (isCornerView()) return <CornerPip />
+  return <FullApp />
+}
+
+function FullApp() {
   const [catalog, setCatalog] = useState(null)
   const [dashboard, setDashboard] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -70,7 +78,10 @@ export default function App() {
       )}
       {!loading && catalog && !dashboard && <Onboarding catalog={catalog} onFinish={finishOnboarding} error={error} />}
       {!loading && catalog && dashboard && (
-        <Dashboard dashboard={dashboard} catalog={catalog} onChange={(d) => setDashboard((prev) => ({ ...prev, ...d }))} onReset={reset} />
+        <Dashboard dashboard={dashboard} catalog={catalog} onChange={(d) => {
+            setDashboard((prev) => ({ ...prev, ...d }))
+            announceChange()
+          }} onReset={reset} />
       )}
     </div>
   )

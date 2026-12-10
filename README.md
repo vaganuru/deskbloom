@@ -29,6 +29,7 @@ Built with **Ruby on Rails 8 (API)** and **React 19 (Vite)**, with RSpec and Vit
 | 🔠 **Comfort settings** | Larger text and calmer motion (no bouncing or moving animations), saved on the device. The app also follows the system's "reduce motion" setting. |
 | 🌍 **7 languages** | English (default), German, French, Italian, Spanish, Hindi and Telugu. Pick one in Settings → Comfort & language. Every screen, Pip's lines, the habits, the reports and error messages are translated; a test fails if any text is missing in any language. |
 | 📲 **Installable** | A web app manifest, a Pip app icon and a small service worker, so DeskBloom can be installed from the browser and opens from the home screen or desktop like an app. |
+| 🖥️ **Pip on your desktop** | A desktop app for Windows and Ubuntu (Electron). Pip sits in a corner of the screen, always on top, shows today's progress (🌱 2/7), and waves with a system notification when a break is due. Click Pip to open DeskBloom; drag the little bar to move Pip; right-click for the menu. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
@@ -165,15 +166,40 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # frontend: 201 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # frontend: 216 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
-| React (Vitest + V8) | 201 | 99.9% | 97.7% |
+| React (Vitest + V8) | 216 | 100% | 97.5% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
+
+## Desktop app (Windows and Ubuntu)
+
+The `desktop/` folder is a small Electron app with two windows that show the same DeskBloom web app:
+
+- **Corner Pip** (`/?view=corner`): a see-through, always-on-top window in a corner of the screen. Click Pip to open DeskBloom, drag the bar above Pip to move it (the spot is remembered), right-click for the menu.
+- **DeskBloom**: the full app in its own window. Closing it keeps Pip running in the corner.
+- **Tray menu**: open DeskBloom, show or hide Pip, move Pip to another corner, start with the computer, quit.
+
+In the desktop app the corner Pip sends the reminders (a wave, a system notification and the soft chime), so they don't come twice. The two windows share the same device, so a break done in the full app updates Pip straight away.
+
+```bash
+cd desktop
+npm install
+npm start                      # needs DeskBloom running, by default on http://localhost:3000
+DESKBLOOM_URL=https://your-server npm start
+npm test                       # helper tests (corner position, settings, autostart)
+npm run dist:win               # Windows installer: dist/DeskBloom Setup 1.0.0.exe
+npm run dist:linux             # Ubuntu: AppImage and .deb (build this on Linux)
+```
+
+- **Server address:** set it with `DESKBLOOM_URL`, or in `settings.json` (right-click Pip → Open settings file).
+- **Installers from CI:** every push builds the Windows installer and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
+- **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
+- **Ubuntu tray icon:** GNOME needs the "AppIndicator" extension to show tray icons (Ubuntu includes it). Pip in the corner works either way.
 
 ## Translations
 

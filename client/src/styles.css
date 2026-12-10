@@ -188,3 +188,11 @@ html.large-text { font-size: 118%; }
 html.large-text .app { max-width: 820px; }
 /* Calmer motion: the same as the system's "reduce motion" setting. */
 html.calm-motion *, html.calm-motion *::before, html.calm-motion *::after { animation: none !important; transition: none !important; }
+
+/* The desktop app's corner Pip: a see-through little window with only Pip. */
+html.corner-mode, html.corner-mode body { background: transparent; min-height: 0; overflow: hidden; }
+.corner { display: grid; justify-items: center; align-content: end; height: 100vh; padding: 4px; user-select: none; }
+.corner__grip { width: 46px; height: 8px; border-radius: 999px; background: rgba(63, 127, 34, 0.35); -webkit-app-region: drag; cursor: grab; margin-bottom: 2px; }
+.corner__pip { margin-top: -38px; background: none; border: 0; padding: 0; cursor: pointer; -webkit-app-region: no-drag; filter: drop-shadow(0 4px 8px rgba(31, 45, 23, 0.25)); }
+.corner__bubble { position: relative; z-index: 1; font-size: 0.8rem; padding: 4px 10px; margin: 0 0 2px; max-width: 170px; text-align: center; animation: pop 0.3s ease; -webkit-app-region: no-drag; }
+.corner__count { margin: 0; font-size: 0.75rem; font-weight: 800; color: var(--green-dark); background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 0 8px; }

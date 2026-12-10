@@ -11,7 +11,7 @@ export async function askNotificationPermission() {
 
 export function showNotification(title, body, { silent = false } = {}) {
   if (notificationPermission() !== 'granted') return null
-  const n = new Notification(title, { body, silent, tag: 'mindful-minion', icon: '/favicon.ico' })
+  const n = new Notification(title, { body, silent, tag: 'mindful-minion', icon: '/icons/icon-192.png' })
   n.onclick = () => {
     window.focus()
     n.close()

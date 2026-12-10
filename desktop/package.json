@@ -1,0 +1,57 @@
+{
+  "name": "deskbloom-desktop",
+  "productName": "DeskBloom",
+  "version": "1.0.0",
+  "description": "DeskBloom on your desktop: Pip sits in a corner of the screen and reminds you to take little breaks.",
+  "homepage": "https://github.com/vaganuru/deskbloom",
+  "license": "MIT",
+  "author": {
+    "name": "DeskBloom contributors",
+    "email": "deskbloom@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never"
+  },
+  "build": {
+    "appId": "app.deskbloom",
+    "productName": "DeskBloom",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib.js",
+      "offline.html",
+      "build/icon.png",
+      "build/tray.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "DeskBloom"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "synopsis": "Little breaks with Pip, your green apple buddy",
+      "maintainer": "DeskBloom contributors <deskbloom@users.noreply.github.com>",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

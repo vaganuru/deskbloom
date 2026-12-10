@@ -358,6 +358,20 @@ describe('Dashboard', () => {
     expect(Math.round((when.getTime() - Date.now()) / 1000)).toBe(60)
   })
 
+  it('leaves the system reminder to the corner Pip in the desktop app', async () => {
+    window.deskbloom = { openMain: vi.fn(), showMenu: vi.fn() }
+    api.cancelReminder.mockResolvedValue({ habit: { remind_at: null } })
+    const d = dashboard()
+    d.habit.remind_at = new Date(Date.now() + 60_000).toISOString()
+    setup(d)
+    const call = scheduleAt.mock.calls.find(([when]) => when.toISOString() === d.habit.remind_at)
+    await act(async () => call[1]())
+    expect(screen.getByRole('alert')).toHaveTextContent('Pip holds up a note')
+    expect(showNotification).not.toHaveBeenCalled()
+    expect(playChime).not.toHaveBeenCalled()
+    delete window.deskbloom
+  })
+
   it('fires the "remind me" notification and clears it', async () => {
     api.cancelReminder.mockResolvedValue({ habit: { remind_at: null } })
     const d = dashboard()

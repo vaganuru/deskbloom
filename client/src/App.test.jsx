@@ -8,7 +8,7 @@ vi.mock('./lib/api.js', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
-    api: { catalog: vi.fn(), dashboard: vi.fn(), createProfile: vi.fn(), deleteProfile: vi.fn() },
+    api: { catalog: vi.fn(), dashboard: vi.fn(), createProfile: vi.fn(), deleteProfile: vi.fn(), updateProfile: vi.fn() },
   }
 })
 vi.mock('./lib/notifications.js', () => ({
@@ -89,5 +89,29 @@ describe('App', () => {
     api.dashboard.mockRejectedValue(new ApiError(500, ['Server error']))
     render(<App />)
     expect(await screen.findByText(/Welcome to/)).toBeInTheDocument()
+  })
+
+  it('shows only Pip in the desktop corner window', async () => {
+    window.history.replaceState(null, '', '/?view=corner')
+    localStorage.removeItem('mindful-minion-device-token')
+    render(<App />)
+    expect(screen.getByText(/plant your seed/)).toBeInTheDocument()
+    expect(screen.queryByText('🍏 DeskBloom')).toBeNull()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('tells the corner Pip when the dashboard changes', async () => {
+    localStorage.setItem('mindful-minion-device-token', 'abc')
+    api.dashboard.mockResolvedValue(dashboard())
+    api.updateProfile.mockResolvedValue(dashboard())
+    const heard = vi.fn()
+    const channel = new BroadcastChannel('deskbloom')
+    channel.onmessage = heard
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByText('🔊'))
+    await waitFor(() => expect(heard).toHaveBeenCalled())
+    channel.close()
+    localStorage.removeItem('mindful-minion-device-token')
   })
 })

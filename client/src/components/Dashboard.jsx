@@ -18,6 +18,7 @@ import TestPanel, { describeTime } from './TestPanel.jsx'
 import { describeReminders, reminderSchedule } from '../lib/reminders.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 import { getLanguage, plural, t } from '../lib/i18n.js'
+import { desktop } from '../lib/desktop.js'
 
 const ANIMATION_MS = 2400
 const BUBBLE_MS = 3500
@@ -126,6 +127,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   function remind() {
     setNudge(true)
     animate('nudge')
+    // In the desktop app the corner Pip sends the system reminder and chime, so they don't come twice.
+    if (desktop()) return
     if (sounds) playChime()
     showNotification(t("It's time to {habit}!", { habit: habit.title.toLowerCase() }), remindText, { silent: !sounds })
   }
