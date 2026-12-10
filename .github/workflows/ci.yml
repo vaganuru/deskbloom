@@ -26,7 +26,7 @@ jobs:
         run: bin/rails db:prepare
       - name: Run specs
         run: bundle exec rspec
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-coverage
@@ -50,7 +50,7 @@ jobs:
         run: npm run coverage
       - name: Build
         run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-coverage
@@ -87,7 +87,7 @@ jobs:
         run: npm test
       - name: Build the installers (the app inside, no server needed)
         run: npm run ${{ matrix.dist }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deskbloom-desktop-${{ runner.os }}
           path: |
