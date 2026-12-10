@@ -5,6 +5,7 @@ import GrowthBar from './GrowthBar.jsx'
 import WeekStrip from './WeekStrip.jsx'
 import Celebration from './Celebration.jsx'
 import SkipPanel from './SkipPanel.jsx'
+import Orchard from './Orchard.jsx'
 import { days, minion } from '../test/fixtures.js'
 
 describe('Minion', () => {
@@ -13,6 +14,30 @@ describe('Minion', () => {
     const svg = screen.getByRole('img')
     expect(svg).toHaveAttribute('data-stage', stage)
     expect(svg).toHaveClass('minion--dance')
+  })
+
+  it.each([
+    ['water', '.minion-cup'],
+    ['walk', '.minion-steps'],
+    ['rest_eyes', '.minion-eyes--closed'],
+  ])('acts out the %s break', (kind, prop) => {
+    const { container } = render(<Minion stage="sapling" activity={kind} />)
+    expect(screen.getByRole('img')).toHaveClass(`minion--act-${kind}`)
+    expect(container.querySelector(prop)).not.toBeNull()
+  })
+
+  it('closes its eyes at every stage for an eye break', () => {
+    for (const stage of ['seed', 'sprout', 'blossom', 'baby_apple', 'minion']) {
+      const { container, unmount } = render(<Minion stage={stage} activity="rest_eyes" />)
+      expect(container.querySelector('.minion-eyes--closed')).not.toBeNull()
+      unmount()
+    }
+  })
+
+  it('lets a growth animation play over the break activity', () => {
+    const { container } = render(<Minion stage="sapling" animation="dance" activity="water" />)
+    expect(screen.getByRole('img')).toHaveClass('minion--dance')
+    expect(container.querySelector('.minion-cup')).toBeNull()
   })
 
   it('falls back to the seed for an unknown stage', () => {
@@ -103,5 +128,38 @@ describe('SkipPanel', () => {
     render(<SkipPanel {...p} />)
     await userEvent.click(screen.getByText('Close'))
     expect(p.onClose).toHaveBeenCalled()
+  })
+})
+
+describe('Orchard', () => {
+  it('invites the first tree when empty', () => {
+    render(<Orchard orchard={{ total: 0, trees: [] }} companionName="Pip" />)
+    expect(screen.getByText(/Your first one is waiting/)).toBeInTheDocument()
+  })
+
+  it('shows a little Pip for each fully grown day', () => {
+    const trees = [
+      { date: '2026-12-09', kind: 'water', emoji: '💧', breaks: 7 },
+      { date: '2026-12-08', kind: 'walk', emoji: '🚶', breaks: 8 },
+    ]
+    render(<Orchard orchard={{ total: 2, trees }} companionName="Pip" />)
+    expect(screen.getAllByRole('img')).toHaveLength(2)
+    expect(screen.getByText(/2 fully grown days so far\./)).toBeInTheDocument()
+  })
+
+  it('says one day, and notes when only the latest are shown', () => {
+    const tree = { date: '2026-12-09', kind: 'water', emoji: '💧', breaks: 7 }
+    const { unmount } = render(<Orchard orchard={{ total: 1, trees: [tree] }} />)
+    expect(screen.getByText(/1 fully grown day so far/)).toBeInTheDocument()
+    unmount()
+    const many = Array.from({ length: 31 }, (_, i) => ({ ...tree, date: `2026-11-${String(i + 1).padStart(2, '0')}` }))
+    render(<Orchard orchard={{ total: 40, trees: many }} />)
+    expect(screen.getAllByRole('img')).toHaveLength(30)
+    expect(screen.getByText(/showing the latest 30/)).toBeInTheDocument()
+  })
+
+  it('shows nothing without orchard data', () => {
+    const { container } = render(<Orchard />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

@@ -39,6 +39,8 @@ function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18 } = {}) {
 // A tiny "ting" each time Pip grows a step.
 export const playGrow = () => play([['E6', 0.6], ['G6', 1.4]], { type: 'sine', volume: 0.12, beat: 0.12 })
 
+// A tiny "boop" when you tap Pip.
+export const playBoop = () => play([['G5', 0.5], ['C6', 1]], { type: 'sine', volume: 0.1, beat: 0.1 })
 
 // A soft two-note "ding" when the next break opens.
 export const playChime = () => play([['C6', 1], ['G5', 2]], { type: 'sine', volume: 0.14, beat: 0.2 })

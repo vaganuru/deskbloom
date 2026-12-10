@@ -63,7 +63,7 @@ RSpec.describe "Profiles API" do
     it "returns the dashboard" do
       get "/api/v1/profile", headers: auth_headers(profile)
       expect(response).to have_http_status(:ok)
-      expect(json.keys).to include("profile", "habit", "minion", "today", "history")
+      expect(json.keys).to include("profile", "habit", "minion", "today", "history", "orchard")
       expect(json["history"]["days"].size).to eq(7)
     end
 

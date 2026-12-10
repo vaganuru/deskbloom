@@ -29,7 +29,7 @@ function Instructions({ habit }) {
 // One clear task at a time (DISCO-37) with the three one-click answers (DISCO-28).
 // One break per reminder: each "I did it" grows today's minion until it is fully grown.
 // After a break, "I did it" stays visible but locked until the next break opens.
-export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy, snoozedUntil = null, onCancelSnooze }) {
+export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze, onSkip, busy, snoozedUntil = null, onCancelSnooze, onTimerChange }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
   const [, setTick] = useState(0)
@@ -53,6 +53,12 @@ export default function TaskCard({ habit, today, musicEnabled, onDone, onSnooze,
   }, [secondsLeft])
 
   useEffect(() => () => stopMusic.current?.(), [])
+
+  // Tells the dashboard while the break timer runs, so Pip can do the break with you.
+  const timing = secondsLeft !== null && secondsLeft > 0
+  useEffect(() => {
+    onTimerChange?.(timing)
+  }, [timing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleMusic() {
     if (musicOn) {

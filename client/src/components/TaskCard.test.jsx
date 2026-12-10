@@ -51,6 +51,17 @@ describe('TaskCard', () => {
     expect(screen.getByText('✅ I did it')).toBeEnabled()
   })
 
+  it('tells the dashboard while the timer runs', () => {
+    vi.useFakeTimers()
+    const p = setup({ onTimerChange: vi.fn() })
+    expect(p.onTimerChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByText(/Start 1-min timer/))
+    expect(p.onTimerChange).toHaveBeenLastCalledWith(true)
+    for (let i = 0; i < 60; i++) act(() => vi.advanceTimersByTime(1000))
+    expect(p.onTimerChange).toHaveBeenLastCalledWith(false)
+    vi.useRealTimers()
+  })
+
   it('runs a countdown timer', () => {
     vi.useFakeTimers()
     setup()

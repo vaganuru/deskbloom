@@ -28,6 +28,7 @@ export const dashboard = (over = {}) => ({
   minion: minion(),
   today: { date: '2026-12-09', workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: false, next_break_at: null },
   history: { days_done: 1, total_done: 12, days },
+  orchard: { total: 0, trees: [] },
   ...over,
 })
 

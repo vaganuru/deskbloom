@@ -7,8 +7,10 @@ import Celebration from './Celebration.jsx'
 import WeekStrip from './WeekStrip.jsx'
 import Settings from './Settings.jsx'
 import Reports from './Reports.jsx'
+import Orchard from './Orchard.jsx'
 import { api } from '../lib/api.js'
-import { playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
+import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
+import { activityText, breathPhase, pickLine, pipLines } from '../lib/pip.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
 import { dayLabel, nextWorkdayAt } from '../lib/time.js'
 import { isSimulated, now } from '../lib/clock.js'
@@ -17,6 +19,7 @@ import { describeReminders, reminderSchedule } from '../lib/reminders.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 const ANIMATION_MS = 2400
+const BUBBLE_MS = 3500
 const SNOOZE_KEY = 'mindful-minion-snooze-until'
 
 // A snooze survives a page reload, as long as it is still ahead.
@@ -40,7 +43,11 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   const [snoozeUntil, setSnoozeUntilState] = useState(savedSnooze)
   const [meetings, setMeetings] = useState([])
   const [calendarConnected, setCalendarConnected] = useState(() => Boolean(savedToken()))
+  const [doingBreak, setDoingBreak] = useState(false)
+  const [breathSeconds, setBreathSeconds] = useState(0)
+  const [bubble, setBubble] = useState(null)
   const animTimer = useRef(null)
+  const bubbleTimer = useRef(null)
 
   const companion = profile.companion_name
   const greeting = profile.name ? `Hi ${profile.name}!` : 'Hi there!'
@@ -61,7 +68,33 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     clearTimeout(animTimer.current)
     animTimer.current = setTimeout(() => setAnimation('idle'), ANIMATION_MS)
   }
-  useEffect(() => () => clearTimeout(animTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(animTimer.current)
+      clearTimeout(bubbleTimer.current)
+    },
+    [],
+  )
+
+  // Pip does the break with you while the timer runs. For deep breathing, Pip counts the breaths.
+  const activity = doingBreak ? habit.kind : null
+  const breathing = activity === 'breathe'
+  useEffect(() => {
+    if (!breathing) return undefined
+    setBreathSeconds(0)
+    const id = setInterval(() => setBreathSeconds((s) => s + 1), 1000)
+    return () => clearInterval(id)
+  }, [breathing])
+
+  // Tap Pip: a wiggle, a "boop" and a little line that fits the moment.
+  function tapPip() {
+    const lines = pipLines({ stage: minion.stage, kind: habit.kind, hour: now().getHours() })
+    setBubble((previous) => pickLine(lines, previous))
+    clearTimeout(bubbleTimer.current)
+    bubbleTimer.current = setTimeout(() => setBubble(null), BUBBLE_MS)
+    if (sounds) playBoop()
+    if (!activity) animate('wiggle')
+  }
 
   // A nudge in the app, a browser notification, and a soft "ding" unless sounds are muted.
   function remind() {
@@ -288,7 +321,20 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       )}
 
       <section className="card companion">
-        <Minion stage={minion.stage} animation={animation} size={220} />
+        <button className="pip-tap" onClick={tapPip} aria-label={`Say hi to ${companion}`}>
+          <Minion stage={minion.stage} animation={animation} activity={activity} size={220} />
+        </button>
+        {bubble && (
+          <p className="bubble pip-bubble" role="status">
+            {bubble}
+          </p>
+        )}
+        {activity && (
+          <p className="pip-coach" role="status">
+            {activityText(activity, companion)}
+            {breathing && <strong className="pip-coach__breath"> {breathPhase(breathSeconds)}</strong>}
+          </p>
+        )}
         <GrowthBar minion={minion} />
         {habit.minions_grown > 0 && <p className="muted">🏆 Fully grown minions: {habit.minions_grown}</p>}
         {minion.max && !celebrate && (
@@ -306,6 +352,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
         snoozedUntil={snoozeUntil}
         onCancelSnooze={() => setSnoozeUntil(null)}
         onSkip={handleSkip}
+        onTimerChange={setDoingBreak}
       />
 
       {skipCheckIn && (
@@ -324,6 +371,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       )}
 
       <WeekStrip history={history} />
+
+      <Orchard orchard={dashboard.orchard} companionName={companion} />
 
       {catalog.test_mode && <TestPanel profile={profile} workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} />}
 

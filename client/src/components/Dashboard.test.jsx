@@ -9,7 +9,7 @@ vi.mock('../lib/api.js', () => ({
   },
 }))
 vi.mock('../lib/audio.js', () => ({
-  playGrow: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), playChime: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
+  playGrow: vi.fn(), playBoop: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), playChime: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
 vi.mock('../lib/googleCalendar.js', () => ({
   calendarConfigured: vi.fn(() => true),
@@ -25,7 +25,7 @@ vi.mock('../lib/notifications.js', () => ({
 }))
 
 import { api } from '../lib/api.js'
-import { playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
+import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
@@ -62,6 +62,64 @@ describe('Dashboard', () => {
     d.profile.name = null
     setup(d)
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
+  })
+
+  describe('Pip comes alive', () => {
+    it('wiggles, boops and says a line when tapped', () => {
+      vi.useFakeTimers()
+      setup()
+      fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
+      expect(screen.getByRole('img')).toHaveClass('minion--wiggle')
+      expect(playBoop).toHaveBeenCalled()
+      const first = screen.getByText((_, el) => el?.classList?.contains('pip-bubble')).textContent
+      fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
+      const second = document.querySelector('.pip-bubble').textContent
+      expect(second).not.toBe(first)
+      act(() => vi.advanceTimersByTime(3500))
+      expect(document.querySelector('.pip-bubble')).toBeNull()
+      vi.useRealTimers()
+    })
+
+    it('stays quiet when sounds are off', () => {
+      setup(withProfile({ sounds_enabled: false }))
+      fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
+      expect(playBoop).not.toHaveBeenCalled()
+    })
+
+    it('does the break with you while the timer runs', () => {
+      vi.useFakeTimers()
+      setup()
+      fireEvent.click(screen.getByText(/Start 1-min timer/))
+      expect(screen.getByRole('img')).toHaveClass('minion--act-water')
+      expect(screen.getByText('Pip is sipping water with you 💧')).toBeInTheDocument()
+      // A tap during the break keeps Pip sipping, with a line on top.
+      fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
+      expect(screen.getByRole('img')).toHaveClass('minion--act-water')
+      for (let i = 0; i < 60; i++) act(() => vi.advanceTimersByTime(1000))
+      expect(screen.getByRole('img')).not.toHaveClass('minion--act-water')
+      expect(screen.queryByText(/sipping water/)).toBeNull()
+      vi.useRealTimers()
+    })
+
+    it('counts breaths for a breathing break', () => {
+      vi.useFakeTimers()
+      const d = dashboard()
+      d.habit = { ...d.habit, kind: 'breathe', title: 'Deep breathing' }
+      setup(d)
+      fireEvent.click(screen.getByText(/Start 1-min timer/))
+      expect(screen.getByText('Breathe in…')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(4000))
+      expect(screen.getByText('Hold…')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(4000))
+      expect(screen.getByText('Breathe out slowly…')).toBeInTheDocument()
+      vi.useRealTimers()
+    })
+
+    it('shows the orchard', () => {
+      setup(dashboard({ orchard: { total: 1, trees: [{ date: '2026-12-08', kind: 'water', emoji: '💧', breaks: 7 }] } }))
+      expect(screen.getByRole('region', { name: "Pip's orchard" })).toBeInTheDocument()
+      expect(screen.getByText(/1 fully grown day so far/)).toBeInTheDocument()
+    })
   })
 
   describe('growing through the day', () => {

@@ -42,7 +42,8 @@ module Api
             skipped: todays.skipped.exists?,
             next_break_at: current_profile.next_break_at(today, now)&.iso8601
           },
-          history: history.summary
+          history: history.summary,
+          orchard: Orchard.new(current_profile).as_json
         }
       end
     end

@@ -6,15 +6,25 @@ const SOIL = '#8b5e3c'
 function Face({ cx, cy, scale = 1, mood = 'happy' }) {
   const eye = 4 * scale
   const gap = 11 * scale
+  const closed = mood === 'rest'
   return (
     <g className="minion-face">
-      <circle cx={cx - gap} cy={cy} r={eye} fill="#2b2b2b" />
-      <circle cx={cx + gap} cy={cy} r={eye} fill="#2b2b2b" />
-      <circle cx={cx - gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
-      <circle cx={cx + gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
+      {closed ? (
+        <g className="minion-eyes--closed" stroke="#2b2b2b" strokeWidth={2 * scale} fill="none" strokeLinecap="round">
+          <path d={`M${cx - gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
+          <path d={`M${cx + gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
+        </g>
+      ) : (
+        <>
+          <circle cx={cx - gap} cy={cy} r={eye} fill="#2b2b2b" />
+          <circle cx={cx + gap} cy={cy} r={eye} fill="#2b2b2b" />
+          <circle cx={cx - gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
+          <circle cx={cx + gap + eye / 3} cy={cy - eye / 3} r={eye / 3} fill="#fff" />
+        </>
+      )}
       <ellipse cx={cx - gap - 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
       <ellipse cx={cx + gap + 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
-      {mood === 'calm' ? (
+      {mood === 'calm' || closed ? (
         <path d={`M${cx - 5 * scale} ${cy + 9 * scale} h${10 * scale}`} stroke="#2b2b2b" strokeWidth={2 * scale} strokeLinecap="round" />
       ) : (
         <path
@@ -84,33 +94,33 @@ function Soil() {
 }
 
 const STAGE_ART = {
-  seed: () => (
+  seed: ({ mood }) => (
     <g>
       <Soil />
       <ellipse cx="100" cy="166" rx="18" ry="14" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
-      <Face cx={100} cy={165} scale={0.5} mood="calm" />
+      <Face cx={100} cy={165} scale={0.5} mood={mood || 'calm'} />
     </g>
   ),
-  sprout: () => (
+  sprout: ({ mood }) => (
     <g>
       <Soil />
       <path d="M100 160 q-2 -22 2 -38" stroke={GREEN_DARK} strokeWidth="4" fill="none" />
       <Leaf x={101} y={124} size={0.9} />
       <Leaf x={101} y={130} size={0.7} flip />
       <ellipse cx="100" cy="168" rx="18" ry="13" fill="#a9744f" stroke="#6b4423" strokeWidth="2" />
-      <Face cx={100} cy={167} scale={0.5} />
+      <Face cx={100} cy={167} scale={0.5} mood={mood} />
     </g>
   ),
-  sapling: () => (
+  sapling: ({ mood }) => (
     <g>
       <Soil />
-      <Apple size={24} mood="happy" />
+      <Apple size={24} mood={mood || 'happy'} />
     </g>
   ),
-  blossom: () => (
+  blossom: ({ mood }) => (
     <g>
       <Soil />
-      <Apple size={30} mood="happy" />
+      <Apple size={30} mood={mood || 'happy'} />
       <g transform="translate(78 88)">
         {[0, 72, 144, 216, 288].map((a) => (
           <ellipse key={a} cx="0" cy="-7" rx="5" ry="7" fill="#ffc7d9" transform={`rotate(${a})`} />
@@ -119,16 +129,16 @@ const STAGE_ART = {
       </g>
     </g>
   ),
-  baby_apple: () => (
+  baby_apple: ({ mood }) => (
     <g>
       <Soil />
-      <Apple size={36} mood="happy" arms />
+      <Apple size={36} mood={mood || 'happy'} arms />
     </g>
   ),
-  minion: () => (
+  minion: ({ mood }) => (
     <g>
       <Soil />
-      <Apple size={44} mood="happy" arms crown />
+      <Apple size={44} mood={mood || 'happy'} arms crown />
       <g fill="#ffd54a" className="minion-sparkles">
         <path d="M30 60 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" />
         <path d="M165 50 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z" />
@@ -138,20 +148,46 @@ const STAGE_ART = {
   ),
 }
 
-export default function Minion({ stage = 'seed', animation = 'idle', size = 200, label }) {
+// A small glass of water Pip sips from during a water break.
+function Cup() {
+  return (
+    <g className="minion-cup">
+      <path d="M138 118 h22 l-3 30 h-16z" fill="#d8f1ff" stroke="#5aa9d6" strokeWidth="2" />
+      <path d="M140 128 h18 l-2 19 h-14z" fill="#7cc8f2" opacity="0.8" />
+    </g>
+  )
+}
+
+// Little motion lines for a walk.
+function Steps() {
+  return (
+    <g className="minion-steps" stroke="#9bb88a" strokeWidth="3" strokeLinecap="round">
+      <path d="M34 150 h14" />
+      <path d="M28 162 h18" />
+      <path d="M34 174 h14" />
+    </g>
+  )
+}
+
+// activity: the habit Pip is doing with you while the break timer runs.
+export default function Minion({ stage = 'seed', animation = 'idle', activity = null, size = 200, label }) {
   const Art = STAGE_ART[stage] || STAGE_ART.seed
+  const acting = activity && animation === 'idle'
+  const className = acting ? `act-${activity}` : animation
   return (
     <svg
-      className={`minion minion--${animation}`}
+      className={`minion minion--${className}`}
       viewBox="0 0 200 200"
       width={size}
       height={size}
       role="img"
       aria-label={label || `Pip the green apple minion, stage: ${stage}`}
       data-stage={stage}
-      data-animation={animation}
+      data-animation={className}
     >
-      <Art />
+      <Art mood={acting && activity === 'rest_eyes' ? 'rest' : undefined} />
+      {acting && activity === 'water' && <Cup />}
+      {acting && activity === 'walk' && <Steps />}
     </svg>
   )
 }
