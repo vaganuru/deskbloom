@@ -215,6 +215,8 @@ The desktop builds are tester builds, with test mode on (`client/.env.tester`).
 1. Build the installers: `npm run dist:win` on Windows, or on GitHub: Actions → CI → **Run workflow**. The installers are under the run's **Artifacts**.
 2. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Mac: open the .dmg, drag DeskBloom to Applications, then Open Anyway once (see below). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
 3. That's all: no server to keep running and no link that can change.
+
+To publish a download link, make a GitHub release with a new tag such as `v1.2.2` (bump `desktop/package.json` first). CI then builds the installers and adds them to the release.
 - **Installers from CI:** every push builds the Windows installer, the Mac .dmg files and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
 - **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
 - **Mac, first start:** the Mac app is not signed by Apple, so macOS says it can't check DeskBloom. Drag DeskBloom to Applications, open it once, then System Settings → Privacy & Security → **Open Anyway**. If macOS says the app is "damaged", run `xattr -cr /Applications/DeskBloom.app` in Terminal. Removing the warning needs an Apple Developer account for signing and notarization.
