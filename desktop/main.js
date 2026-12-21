@@ -1,4 +1,4 @@
-// DeskBloom for Windows and Linux: Pip sits in a corner of the screen, always on top,
+// DeskBloom for Windows, macOS and Linux: Pip sits in a corner of the screen, always on top,
 // and the full app opens in its own window. The DeskBloom app ships inside (the web/
 // folder) and keeps everything on this computer: no server, no account, works offline.
 const { app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, protocol, screen, shell } = require('electron')
@@ -216,8 +216,17 @@ function refreshMenus() {
   if (tray) tray.setContextMenu(buildMenu())
 }
 
+function trayIcon() {
+  const image = nativeImage.createFromPath(path.join(__dirname, 'build', 'tray.png'))
+  if (process.platform !== 'darwin') return image
+  // The macOS menu bar wants a 16-point icon: the 32-pixel picture is its sharp 2x version.
+  const icon = image.resize({ width: 16, height: 16 })
+  icon.addRepresentation({ scaleFactor: 2, width: 32, height: 32, buffer: image.toPNG() })
+  return icon
+}
+
 function createTray() {
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'tray.png')))
+  tray = new Tray(trayIcon())
   tray.setToolTip('DeskBloom')
   tray.on('click', showMain)
   refreshMenus()
@@ -303,6 +312,8 @@ app.whenReady().then(() => {
 
 // Keep running in the tray when every window is closed.
 app.on('window-all-closed', () => {})
+// macOS: clicking DeskBloom in the Dock opens the full app.
+app.on('activate', () => app.isReady() && showMain())
 app.on('before-quit', () => {
   quitting = true
 })

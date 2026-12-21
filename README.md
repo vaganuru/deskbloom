@@ -32,7 +32,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 | 🌍 **7 languages** | English (default), German, French, Italian, Spanish, Hindi and Telugu. Pick one in Settings → Comfort & language. Every screen, Pip's lines, the habits, the reports and error messages are translated; a test fails if any text is missing in any language. |
 | 📲 **Installable** | A web app manifest, a Pip app icon and a small service worker, so DeskBloom can be installed from the browser and opens from the home screen or desktop like an app. |
 | 📴 **Works offline, private by design** | Profile, habits, breaks and reports live only on the device (in `localStorage`). DeskBloom's engine runs inside the app, so there is no server to keep online and nothing leaves the device. |
-| 🖥️ **Pip on your desktop** | A desktop app for Windows and Ubuntu (Electron), with the whole app inside: no server, no internet needed. Pip sits in a corner of the screen, always on top, shows today's progress (🌱 2/7), and waves with a system notification when a break is due. Click Pip to open DeskBloom; drag the little bar to move Pip; right-click for the menu. |
+| 🖥️ **Pip on your desktop** | A desktop app for Windows, Mac and Ubuntu (Electron), with the whole app inside: no server, no internet needed. Pip sits in a corner of the screen, always on top, shows today's progress (🌱 2/7), and waves with a system notification when a break is due. Click Pip to open DeskBloom; drag the little bar to move Pip; right-click for the menu. |
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
@@ -186,9 +186,9 @@ cd client && npm run coverage     # app and engine: 280 tests, coverage report i
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 
-## Desktop app (Windows and Ubuntu)
+## Desktop app (Windows, Mac and Ubuntu)
 
-**Download:** [DeskBloom 1.2.0 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.2.0) (works offline): Windows installer, Ubuntu .deb and AppImage.
+**Download:** [DeskBloom 1.2.1 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.2.1) (works offline): Windows installer, Mac .dmg (Apple chip `arm64`, Intel `x64`), Ubuntu .deb and AppImage.
 
 The `desktop/` folder is a small Electron app. It carries the DeskBloom app inside (built from `client/` into `desktop/web/`) and serves it from `app://deskbloom/`, so it needs **no server and no internet**: each person's data stays on their own computer. Two windows show the app:
 
@@ -205,6 +205,7 @@ npm start                      # builds the app into web/ and starts DeskBloom
 npm test                       # helper tests (corner position, settings, app files, autostart)
 npm run dist:win               # Windows installer: dist/DeskBloom Setup <version>.exe
 npm run dist:linux             # Ubuntu: AppImage and .deb (build this on Linux)
+npm run dist:mac               # Mac: dist/DeskBloom-<version>-arm64.dmg and -x64.dmg (build this on a Mac)
 ```
 
 The desktop builds are tester builds, with test mode on (`client/.env.tester`).
@@ -212,10 +213,12 @@ The desktop builds are tester builds, with test mode on (`client/.env.tester`).
 ### Share with testers
 
 1. Build the installers: `npm run dist:win` on Windows, or on GitHub: Actions → CI → **Run workflow**. The installers are under the run's **Artifacts**.
-2. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
+2. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Mac: open the .dmg, drag DeskBloom to Applications, then Open Anyway once (see below). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
 3. That's all: no server to keep running and no link that can change.
-- **Installers from CI:** every push builds the Windows installer and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
+- **Installers from CI:** every push builds the Windows installer, the Mac .dmg files and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
 - **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
+- **Mac, first start:** the Mac app is not signed by Apple, so macOS says it can't check DeskBloom. Drag DeskBloom to Applications, open it once, then System Settings → Privacy & Security → **Open Anyway**. If macOS says the app is "damaged", run `xattr -cr /Applications/DeskBloom.app` in Terminal. Removing the warning needs an Apple Developer account for signing and notarization.
+- **Mac, start with my computer:** macOS opens the full app at login too, not only Pip.
 - **Ubuntu tray icon:** GNOME needs the "AppIndicator" extension to show tray icons (Ubuntu includes it). Pip in the corner works either way.
 
 ## Translations

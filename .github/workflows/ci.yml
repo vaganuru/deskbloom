@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [ main ]
-  # "Run workflow" on GitHub builds the desktop installers for testers.
+  # "Run workflow" on GitHub builds the desktop installers (Windows, Ubuntu, Mac) for testers.
   workflow_dispatch:
 
 jobs:
@@ -66,6 +66,8 @@ jobs:
             dist: dist:linux
           - os: windows-latest
             dist: dist:win
+          - os: macos-latest
+            dist: dist:mac
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -87,6 +89,14 @@ jobs:
         run: npm test
       - name: Build the installers (the app inside, no server needed)
         run: npm run ${{ matrix.dist }}
+      - name: Start the Mac app once and check both windows (smoke test)
+        if: runner.os == 'macOS'
+        run: |
+          DESKBLOOM_SMOKE="$PWD/smoke" dist/mac-arm64/DeskBloom.app/Contents/MacOS/DeskBloom &
+          for i in $(seq 90); do [ -f smoke/report.json ] && break; sleep 1; done
+          sleep 2; kill $! 2>/dev/null || true
+          cat smoke/report.json
+          node -e "const r = require('./smoke/report.json'); if (!r.sharedStorage || !r.broadcast || r.errors.length || r.crashes.length) process.exit(1)"
       - uses: actions/upload-artifact@v4
         with:
           name: deskbloom-desktop-${{ runner.os }}
@@ -94,4 +104,6 @@ jobs:
             desktop/dist/*.exe
             desktop/dist/*.AppImage
             desktop/dist/*.deb
+            desktop/dist/*.dmg
+            desktop/smoke/*.png
           if-no-files-found: error
