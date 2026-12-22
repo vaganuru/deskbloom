@@ -15,7 +15,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 | Feature | What it does |
 |---|---|
 | 🌱 **A new Pip every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Crowned Apple**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
-| ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
+| ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Use DeskBloom after hours and the reminders follow you: the next one comes one interval after you open the app (if you had no break yet that day) or after your **I did it**. Leave one unanswered and the evening stays quiet. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
 | 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, on the device only: meetings and the Google token never leave it). |
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown day. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
@@ -144,7 +144,7 @@ Without a client ID, the app still works with the regular 45/60/90-minute remind
 
 Open the app in development and scroll to **🧪 Test mode** at the bottom of the main screen:
 
-1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it.
+1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it. The app keeps pretending the next time you open it, until you press **Go back to real time** under the banner.
 2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).
 3. **Add 30 days of sample history** to see full weekly and monthly reports.
 4. **Reset today** clears today's breaks so Pip is a seed again.
@@ -176,13 +176,13 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # app and engine: 280 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # app and engine: 290 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
-| React + engine (Vitest + V8) | 280 | 99.9% | 96.4% |
+| React + engine (Vitest + V8) | 290 | 99.9% | 96.4% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

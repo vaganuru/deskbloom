@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../lib/api.js'
-import { isSimulated, now, setSimulatedTime, useRealTime } from '../lib/clock.js'
+import { isSimulated, now, setSimulatedTime } from '../lib/clock.js'
 import { atTime, nextWorkdayAt } from '../lib/time.js'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -20,7 +20,7 @@ function nextDayOff(workdays, from) {
 // reports, or clear today's breaks to try the same day again.
 export const TEST_WAITS = [1, 2, 5]
 
-export default function TestPanel({ profile, workStart, workdays, onChange }) {
+export default function TestPanel({ profile, workStart, workdays, onChange, onRealTime }) {
   const [open, setOpen] = useState(isSimulated())
   const [value, setValue] = useState(toInputValue(now()))
   const [message, setMessage] = useState(null)
@@ -74,9 +74,8 @@ export default function TestPanel({ profile, workStart, workdays, onChange }) {
               disabled={busy}
               onClick={() =>
                 act(async () => {
-                  useRealTime()
+                  await onRealTime()
                   setValue(toInputValue(now()))
-                  onChange(await api.dashboard())
                   return 'Back to real time.'
                 })
               }

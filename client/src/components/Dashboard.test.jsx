@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { isSimulated, setSimulatedTime } from '../lib/clock.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Dashboard from './Dashboard.jsx'
 import { catalog, dashboard, minion, report } from '../test/fixtures.js'
@@ -62,6 +64,72 @@ describe('Dashboard', () => {
     d.profile.name = null
     setup(d)
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
+  })
+
+  describe('opened after working hours', () => {
+    const at = (h, m) => new Date(2026, 11, 9, h, m)
+    let focused
+    beforeEach(() => {
+      focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+      vi.useFakeTimers()
+      vi.setSystemTime(at(17, 40))
+    })
+    afterEach(() => vi.useRealTimers())
+    const show = (d = dashboard()) => {
+      function Host() {
+        const [data, setData] = useState(d)
+        return <Dashboard dashboard={data} catalog={catalog} onReset={vi.fn()} onChange={(next) => setData((prev) => ({ ...prev, ...next }))} />
+      }
+      return render(<Host />)
+    }
+
+    it('starts the reminders from now, and a reload keeps the same time', () => {
+      const { unmount } = show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+      unmount()
+      vi.setSystemTime(at(17, 50))
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
+
+    it('stays quiet when breaks were already taken today', () => {
+      const d = dashboard()
+      d.today.done_count = 3
+      show(d)
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+    })
+
+    it('stays quiet when the app was left open since the working day', () => {
+      vi.setSystemTime(at(16, 30))
+      show()
+      vi.setSystemTime(at(17, 40))
+      fireEvent.focus(window)
+      expect(localStorage.getItem('deskbloom-opened-at')).toBeNull()
+    })
+
+    it('makes a pretend clock obvious, and goes back to real time in one click', async () => {
+      vi.useRealTimers()
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.setSystemTime(at(17, 40))
+      setSimulatedTime(new Date(2026, 11, 10, 9, 0))
+      api.dashboard.mockResolvedValue(dashboard())
+      show()
+      expect(screen.getByText(/This is not the real time/)).toHaveTextContent('9 Dec')
+      fireEvent.click(screen.getByText('⏰ Snooze'))
+      fireEvent.click(screen.getByText('Go back to real time'))
+      await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM'))
+      expect(isSimulated()).toBe(false)
+      expect(screen.queryByText(/This is not the real time/)).not.toBeInTheDocument()
+      expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
+    })
+
+    it('waits for the first look when the window starts hidden', () => {
+      focused.mockReturnValue(false)
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+      fireEvent.focus(window)
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
   })
 
   describe('focus mode', () => {
