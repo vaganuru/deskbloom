@@ -4,6 +4,7 @@ import { askNotificationPermission, notificationPermission } from '../lib/notifi
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 import { loadPrefs, savePrefs } from '../lib/prefs.js'
 import { LANGUAGES, getLanguage, plural, setLanguage, t } from '../lib/i18n.js'
+import { HabitIcon, LockIcon } from './Icons.jsx'
 
 const MAX_MIX = 4
 
@@ -62,7 +63,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
   }
 
   return (
-    <form className="card settings" onSubmit={save} aria-label={t('Settings')}>
+    <form className="settings" onSubmit={save} aria-label={t('Settings')}>
       <h2>{t('Settings')}</h2>
 
       <fieldset>
@@ -82,8 +83,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
                 if (h.kind !== kind) setDuration(h.default_duration)
               }}
             >
-              <span aria-hidden="true">{kind === h.kind ? '☑️' : '⬜'}</span>
-              <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+              <span className="habit-option__icon"><HabitIcon kind={h.kind} /></span>
               <strong>{h.title}</strong>
               <small>{h.description}</small>
             </button>
@@ -104,7 +104,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
             </button>
           ))}
         </div>
-        {habitLocked && <p className="muted">{t('🔒 You picked {habit} today. You can change your habit tomorrow.', { habit: habit.title })}</p>}
+        {habitLocked && <p className="muted with-icon"><LockIcon />{t('You picked {habit} today. You can change your habit tomorrow.', { habit: habit.title })}</p>}
         {kind !== habit.kind && <p className="hint">{t('Your past check-ins stay, and your buddy keeps growing.')}</p>}
       </fieldset>
 
@@ -125,7 +125,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
                   className={`habit-option ${on ? 'habit-option--selected' : ''}`}
                   onClick={() => toggleMix(h.kind)}
                 >
-                  <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+                  <span className="habit-option__icon"><HabitIcon kind={h.kind} /></span>
                   <strong>{h.title}</strong>
                 </button>
               )
@@ -133,7 +133,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </div>
         {mix.length > 0 && (
           <p className="muted">
-            {t('Your day: {list} → and around again', { list: [kind, ...mix].map((k) => catalog.habits.find((h) => h.kind === k)?.emoji).join(' → ') })}
+            {t('Your day: {list} → and around again', { list: [kind, ...mix].map((k) => catalog.habits.find((h) => h.kind === k)?.title).join(' → ') })}
           </p>
         )}
       </fieldset>
@@ -242,17 +242,17 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           <input type="checkbox" checked={prefs.calmMotion} onChange={(e) => setPrefs({ ...prefs, calmMotion: e.target.checked })} />{' '}
           {t('Calmer motion (no bouncing or moving animations)')}
         </label>
-        <p className="muted">{t("Saved on this device. Try the 🪑 Seated stretch habit if you'd rather stay in your chair.")}</p>
+        <p className="muted">{t("Saved on this device. Try the Seated stretch habit if you'd rather stay in your chair.")}</p>
       </fieldset>
 
       {quietInvalid && <p className="hint">{t('Quiet hours need a start and an end, with the end after the start.')}</p>}
       {timeInvalid && !quietInvalid && <p className="hint">{t('Pick at least one workday, and working hours longer than the reminder interval.')}</p>}
-      <div className="row">
+      <div className="settings__actions">
         <button type="button" className="btn" onClick={onClose}>{t('Cancel')}</button>
         <button type="submit" className="btn btn--primary" disabled={timeInvalid}>{t('Save')}</button>
       </div>
 
-      <div className="danger">
+      <div className="danger settings__reset">
         {confirmReset ? (
           <>
             <span>{t('This deletes your buddy and all check-ins. Sure?')}</span>

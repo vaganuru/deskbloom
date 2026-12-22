@@ -50,7 +50,7 @@ export default function TestPanel({ profile, workStart, workdays, onChange }) {
   return (
     <section className="card test-panel" aria-label="Test mode">
       <button className="btn btn--ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-        🧪 Test mode {open ? '▲' : '▼'}
+        Test mode {open ? '▲' : '▼'}
       </button>
 
       {open && (
@@ -93,7 +93,7 @@ export default function TestPanel({ profile, workStart, workdays, onChange }) {
                 act(async () => {
                   const result = await api.sampleHistory(30)
                   onChange(result)
-                  return `Added sample history for ${result.sample_days} workdays. Open 📊 Reports to see it.`
+                  return `Added sample history for ${result.sample_days} workdays. Open Reports to see it.`
                 })
               }
             >

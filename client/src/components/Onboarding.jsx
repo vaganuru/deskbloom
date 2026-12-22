@@ -4,6 +4,7 @@ import { APP_NAME, COMPANION_NAME, DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationsSupported } from '../lib/notifications.js'
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 import { t, plural } from '../lib/i18n.js'
+import { HabitIcon } from './Icons.jsx'
 
 // Working time comes first: Pip is made for remote workers and only shows up on workdays.
 const STEPS = ['welcome', 'name', 'plan', 'habit', 'duration', 'notifications']
@@ -81,7 +82,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
                   setDuration(h.default_duration)
                 }}
               >
-                <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+                <span className="habit-option__icon"><HabitIcon kind={h.kind} /></span>
                 <strong>{h.title}</strong>
                 <small>{h.description}</small>
               </button>
@@ -136,7 +137,7 @@ export default function Onboarding({ catalog, onFinish, error }) {
             ))}
           </div>
           {slots.length > 0 && (
-            <p className="muted">{plural(slots.length, "That's {n} break a day. Take it and I grow from a seed into a fully grown green apple by the end of your day! 🍏", "That's {n} breaks a day. Take them all and I grow from a seed into a fully grown green apple by the end of your day! 🍏")}</p>
+            <p className="muted">{plural(slots.length, "That's {n} break a day. Take it and I grow from a seed into a fully grown green apple by the end of your day!", "That's {n} breaks a day. Take them all and I grow from a seed into a fully grown green apple by the end of your day!")}</p>
           )}
           {planInvalid && <p className="hint">{t('Pick at least one workday, and working hours longer than the reminder interval.')}</p>}
           <div className="row">

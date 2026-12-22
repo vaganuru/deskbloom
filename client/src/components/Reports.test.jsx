@@ -26,7 +26,7 @@ describe('Reports', () => {
   it('switches between today, this week and this month', async () => {
     api.report.mockResolvedValue(report())
     render(<Reports companionName="Pip" onClose={vi.fn()} />)
-    await screen.findByText('🌟 Pip noticed')
+    await screen.findByText('Pip noticed')
 
     api.report.mockResolvedValue(report({ period: 'day', trend: { previous_breaks: 2, change_percent: 50 } }))
     fireEvent.click(screen.getByRole('tab', { name: 'Today' }))
@@ -38,7 +38,7 @@ describe('Reports', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'This month' }))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Breaks per day' }).children).toHaveLength(30))
     expect(screen.getByRole('img', { name: 'Breaks per day' })).toHaveClass('bars--compact')
-    expect(screen.queryByText('📝 Your reflections')).not.toBeInTheDocument()
+    expect(screen.queryByText('Your reflections')).not.toBeInTheDocument()
     expect(screen.queryByText(/more breaks than/)).not.toBeInTheDocument()
   })
 
@@ -47,7 +47,7 @@ describe('Reports', () => {
     const onClose = vi.fn()
     render(<Reports companionName="Pip" onClose={onClose} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server')
-    fireEvent.click(screen.getByText('← Back'))
+    fireEvent.click(screen.getByText('Back'))
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -69,7 +69,7 @@ describe('Reports', () => {
     api.report.mockResolvedValueOnce(report({ period: 'day' }))
     render(<Reports companionName="Pip" onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Today' }))
-    await screen.findByText('🌟 Pip noticed')
+    await screen.findByText('Pip noticed')
     rejectWeek(new Error('late'))
     await new Promise((r) => setTimeout(r, 0))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

@@ -99,7 +99,7 @@ describe('Celebration', () => {
     expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
     expect(screen.getByText(/Tomorrow I start again as a little seed/)).toBeInTheDocument()
     expect(screen.getByText('Fully grown days so far: 2')).toBeInTheDocument()
-    await userEvent.click(screen.getByText('Yay! 🎉'))
+    await userEvent.click(screen.getByText('Yay!'))
     expect(onClose).toHaveBeenCalled()
   })
 

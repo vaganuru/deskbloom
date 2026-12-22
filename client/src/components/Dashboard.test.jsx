@@ -124,7 +124,7 @@ describe('Dashboard', () => {
       expect(face()).toBe('happy')
       fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
       expect(face()).toBe('surprised')
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(face()).toBe('proud'))
       vi.useRealTimers()
     })
@@ -191,7 +191,7 @@ describe('Dashboard', () => {
     it('plays a small ting each time Pip grows a step', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false, minion: minion({ done: 2 }) })
       const { onChange } = setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalled())
       expect(api.checkIn).toHaveBeenCalledWith('done')
       expect(playGrow).toHaveBeenCalled()
@@ -201,7 +201,7 @@ describe('Dashboard', () => {
     it('plays the level-up track when Pip reaches a new stage', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
       setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(playLevelUp).toHaveBeenCalled())
       expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'levelup')
     })
@@ -209,23 +209,23 @@ describe('Dashboard', () => {
     it('celebrates with the ringtone after the last break of the day', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
       setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await screen.findByText(/Pip is fully grown/)
       expect(playCelebration).toHaveBeenCalled()
-      fireEvent.click(screen.getByText('Yay! 🎉'))
+      fireEvent.click(screen.getByText('Yay!'))
       expect(screen.queryByText(/Pip is fully grown/)).not.toBeInTheDocument()
     })
 
     it('stays silent when sounds are muted', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
       const { onChange } = setup(withProfile({ sounds_enabled: false }))
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalled())
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2))
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await screen.findByText(/Pip is fully grown/)
       expect(playGrow).not.toHaveBeenCalled()
       expect(playLevelUp).not.toHaveBeenCalled()
@@ -249,8 +249,8 @@ describe('Dashboard', () => {
       const d = dashboard({ minion: minion({ max: true, stage: 'minion', progress_percent: 100, done: 7 }) })
       d.habit.minions_grown = 1
       setup(d)
-      expect(screen.getByText('🏆 Fully grown days: 1')).toBeInTheDocument()
-      fireEvent.click(screen.getByText('🎉 Celebrate again'))
+      expect(screen.getByText('Fully grown days: 1')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Celebrate again'))
       expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
     })
   })
@@ -261,7 +261,7 @@ describe('Dashboard', () => {
     api.remindAt.mockResolvedValue({ habit: {} })
     const { onChange } = setup()
 
-    fireEvent.click(screen.getByText('🙅 Not today'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
     await screen.findByText(/Rest is part of growing/)
     expect(api.checkIn).toHaveBeenCalledWith('skipped')
     expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'hug')
@@ -271,7 +271,7 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByText('Save note'))
     await waitFor(() => expect(api.addNote).toHaveBeenCalledWith(7, 'Busy'))
 
-    fireEvent.click(screen.getByText(/🔔 Remind me/))
+    fireEvent.click(screen.getByText(/Remind me/))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
     expect(new Date(api.remindAt.mock.calls[0][0]).getHours()).toBe(10) // first reminder of the day
     expect(onChange).toHaveBeenCalledTimes(2)
@@ -286,8 +286,8 @@ describe('Dashboard', () => {
     api.checkIn.mockResolvedValue({ check_in: { id: 8 } })
     api.remindAt.mockResolvedValue({ habit: {} })
     setup()
-    fireEvent.click(screen.getByText('🙅 Not today'))
-    fireEvent.click(await screen.findByText('🔔 Remind me Monday at 10:00'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
+    fireEvent.click(await screen.findByText('Remind me Monday at 10:00'))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
     expect(new Date(api.remindAt.mock.calls[0][0]).getDay()).toBe(1)
     vi.useRealTimers()
@@ -295,54 +295,54 @@ describe('Dashboard', () => {
 
   it('uses the work start when there are no reminder slots', () => {
     setup(withProfile({ reminder_slots: [] }))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   it('shows API errors', async () => {
     api.checkIn.mockRejectedValue(new Error('You\'re resting today'))
     setup()
-    fireEvent.click(screen.getByText('🙅 Not today'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
     expect(await screen.findByRole('alert')).toHaveTextContent("You're resting today")
   })
 
   it('snoozes and brings the reminder back later', () => {
     setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     expect(screen.getByRole('status')).toHaveTextContent(/Snoozed\. I'll remind you again at/)
-    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
-    expect(screen.getByText('✅ I did it')).toBeEnabled()
+    expect(screen.getByText(/Snoozed until/)).toBeDisabled()
+    expect(screen.getByText('I did it')).toBeEnabled()
     const [when, fire] = scheduleAt.mock.calls.at(-1)
     expect(when.getTime() - Date.now()).toBeGreaterThan(14 * 60_000)
     act(() => fire())
     expect(screen.getByText(/Pip holds up a note/)).toBeInTheDocument()
     expect(showNotification).toHaveBeenCalled()
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
     expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
   })
 
   it('keeps a snooze after a page reload, and can cancel it', () => {
     const { unmount } = setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     unmount()
     setup()
-    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
+    expect(screen.getByText(/Snoozed until/)).toBeDisabled()
     fireEvent.click(screen.getByText('Cancel snooze'))
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
     expect(screen.queryByText(/Snoozed\./)).not.toBeInTheDocument()
   })
 
   it('forgets an old snooze that has already passed', () => {
     localStorage.setItem('mindful-minion-snooze-until', new Date(Date.now() - 60_000).toISOString())
     setup()
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
   })
 
   it('clears the snooze on "I did it"', async () => {
     api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
     setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await waitFor(() => expect(screen.getByText('⏰ Snooze')).toBeEnabled())
+    fireEvent.click(screen.getByText('Snooze'))
+    fireEvent.click(screen.getByText('I did it'))
+    await waitFor(() => expect(screen.getByText('Snooze')).toBeEnabled())
   })
 
   it('drops the snooze when the day is no longer open', () => {
@@ -353,7 +353,7 @@ describe('Dashboard', () => {
 
   it('uses the quick test wait for the snooze in test mode', () => {
     setup(withProfile({ test_wait_minutes: 1 }))
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     const [when] = scheduleAt.mock.calls.at(-1)
     expect(Math.round((when.getTime() - Date.now()) / 1000)).toBe(60)
   })
@@ -441,7 +441,7 @@ describe('Dashboard', () => {
     it('holds the regular reminders while snoozed', () => {
       vi.setSystemTime(new Date(2026, 11, 9, 9, 50))
       setup()
-      fireEvent.click(screen.getByText('⏰ Snooze')) // 15 minutes: until 10:05
+      fireEvent.click(screen.getByText('Snooze')) // 15 minutes: until 10:05
       expect(screen.getByRole('note')).toHaveTextContent('snoozed until 10:05')
       const hours = scheduleAt.mock.calls.slice(-7).map(([d]) => d.getHours() * 100 + d.getMinutes())
       expect(hours).toEqual([1100, 1200, 1300, 1400, 1500, 1600, 1005])
@@ -460,7 +460,7 @@ describe('Dashboard', () => {
       expect(screen.getByRole('note')).toHaveTextContent('every 60 minutes and after meetings')
 
       savedToken.mockReturnValue('tok')
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      fireEvent.click(screen.getByText('Connect Google Calendar'))
       expect(await screen.findByText(/Google Calendar connected · 1 meeting today/)).toBeInTheDocument()
       await waitFor(() => expect(scheduleAt.mock.calls.some(([d]) => d.getHours() === 9 && d.getMinutes() === 35)).toBe(true))
     })
@@ -477,13 +477,13 @@ describe('Dashboard', () => {
       fetchTodaysMeetings.mockRejectedValue(new Error('Google Calendar session expired. Please connect again.'))
       setup(withProfile({ remind_after_meetings: true }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
-      expect(screen.getByText('📅 Connect Google Calendar')).toBeInTheDocument()
+      expect(screen.getByText('Connect Google Calendar')).toBeInTheDocument()
     })
 
     it('shows a refused connection', async () => {
       connectCalendar.mockRejectedValue(new Error('access_denied'))
       setup(withProfile({ remind_after_meetings: true }))
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      fireEvent.click(screen.getByText('Connect Google Calendar'))
       expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
     })
 
@@ -498,9 +498,9 @@ describe('Dashboard', () => {
     api.report.mockResolvedValue(report())
     setup()
     fireEvent.click(screen.getByLabelText('Reports'))
-    expect(await screen.findByText('🌟 Pip noticed')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('← Back'))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(await screen.findByText('Pip noticed')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Back'))
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   it('opens settings and saves profile and habit changes', async () => {
@@ -522,7 +522,7 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByText('Yes, start over'))
     expect(onReset).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Cancel'))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   describe('test mode', () => {
