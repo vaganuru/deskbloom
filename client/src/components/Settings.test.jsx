@@ -40,7 +40,13 @@ describe('Settings', () => {
     )
   })
 
+  it('offers Google Calendar only where it can work', () => {
+    setup()
+    expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
+  })
+
   it('turns on reminders after meetings with a buffer', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id')
     const p = setup()
     expect(screen.queryByLabelText('Minutes after a meeting ends')).not.toBeInTheDocument()
     fireEvent.click(screen.getByLabelText(/Also remind me after/))
@@ -48,6 +54,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByText('Save'))
     await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
     expect(p.onSaveProfile.mock.calls[0][0]).toMatchObject({ remind_after_meetings: true, meeting_buffer_minutes: 10 })
+    vi.unstubAllEnvs()
   })
 
   it('says "break" for a single reminder', () => {
@@ -76,8 +83,8 @@ describe('Settings', () => {
     setup()
     const water = screen.getByRole('radio', { name: /Drink water/ })
     expect(water).toHaveAttribute('aria-checked', 'true')
-    expect(water).toHaveTextContent('☑️')
-    expect(screen.getByRole('radio', { name: /Short walk/ })).toHaveTextContent('⬜')
+    expect(water).toHaveClass('habit-option--selected')
+    expect(screen.getByRole('radio', { name: /Short walk/ })).toHaveAttribute('aria-checked', 'false')
     fireEvent.click(water) // picking the same habit keeps its duration
     expect(screen.getByRole('radio', { name: '1 min' })).toHaveAttribute('aria-checked', 'true')
   })
@@ -92,7 +99,7 @@ describe('Settings', () => {
     setup(dashboard({ today: { workday: true, done_count: 0, goal: 7, complete: false, skipped: false, checked_in: false, habit_locked: true } }))
     expect(screen.getByRole('radio', { name: /Short walk/ })).toBeDisabled()
     expect(screen.getByRole('radio', { name: /Drink water/ })).toBeEnabled()
-    expect(screen.getByText('🔒 You picked Drink water today. You can change your habit tomorrow.')).toBeInTheDocument()
+    expect(screen.getByText('You picked Drink water today. You can change your habit tomorrow.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '3 min' }))
     expect(screen.getByRole('radio', { name: '3 min' })).toHaveAttribute('aria-checked', 'true') // duration still changes
   })
@@ -152,7 +159,7 @@ describe('Settings', () => {
       expect(option('breathe')).toBeDisabled()
       fireEvent.click(option('walk'))
       expect(option('breathe')).toBeEnabled()
-      expect(screen.getByText(/Your day: w → s → r → s → and around again/)).toBeInTheDocument()
+      expect(screen.getByText(/Your day: water → stretch → rest_eyes → seated_stretch → and around again/)).toBeInTheDocument()
       fireEvent.click(screen.getByText('Save'))
       await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
       expect(p.onSaveProfile.mock.calls[0][0].mix_kinds).toEqual(['stretch', 'rest_eyes', 'seated_stretch'])

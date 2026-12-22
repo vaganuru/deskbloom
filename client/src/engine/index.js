@@ -15,6 +15,7 @@ import {
   doneOn,
   habitErrors,
   habitJson,
+  isFullDay,
   isWorkday,
   nextBreakAt,
   permittedProfile,
@@ -177,10 +178,18 @@ function createProfile(ctx) {
   return { ...dashboard(ctx), device_token: data.profile.device_token }
 }
 
+// New hours or a new interval change the daily goal. Breaks made so far remember the old one.
+function keepGoals(data, nextGoal) {
+  const goal = dailyGoal(data.profile)
+  if (goal === nextGoal) return
+  for (const c of data.checkIns) if (isDone(c) && !c.goal) c.goal = goal
+}
+
 function updateProfile(ctx) {
   const next = { ...ctx.data.profile, ...permittedProfile(ctx.body.profile || {}) }
   const errors = profileErrors(next)
   if (errors.length) fail(422, ...errors)
+  keepGoals(ctx.data, dailyGoal(next))
   ctx.data.profile = next
   return dashboard(ctx)
 }
@@ -221,7 +230,7 @@ function remindAt(ctx) {
   if (!present(raw)) missing('remind_at')
   const at = new Date(raw)
   if (Number.isNaN(at.getTime())) fail(422, t('Reminder time is not a valid date'))
-  if (at <= ctx.now || at > new Date(ctx.now.getTime() + 7 * 24 * 3600_000)) fail(422, t('Reminder time must be within the next 7 days'))
+  if (at <= ctx.now || at > new Date(ctx.now.getTime() + 8 * 24 * 3600_000)) fail(422, t('Reminder time must be within the next 7 days'))
   if (!isWorkday(ctx.data.profile, isoDate(at))) fail(422, t('Reminders are only for your workdays'))
   mainHabit(ctx).remind_at = at.toISOString()
   return dashboard(ctx)
@@ -258,6 +267,7 @@ function checkIn(ctx) {
   const goal = dailyGoal(data.profile)
   const grown = () => growth(doneOn(data, today).length, goal)
   const before = grown()
+  const alreadyFull = isFullDay(doneOn(data, today), goal)
   const record = {
     id: nextId(data),
     habit_id: habit.id,
@@ -271,7 +281,7 @@ function checkIn(ctx) {
   if (status === 'done') {
     habit.remind_at = null
     // The main habit keeps the count, whichever habit of the mix finished the day.
-    if (grown().max && !before.max) (activeHabit(data) || habit).minions_grown += 1
+    if (grown().max && !alreadyFull) (activeHabit(data) || habit).minions_grown += 1
   }
   const after = grown()
   return {

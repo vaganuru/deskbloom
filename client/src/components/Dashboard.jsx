@@ -9,37 +9,36 @@ import Settings from './Settings.jsx'
 import Reports from './Reports.jsx'
 import Orchard from './Orchard.jsx'
 import LanguageMenu from './LanguageMenu.jsx'
-import { ChartIcon, GearIcon, SoundOffIcon, SoundOnIcon } from './Icons.jsx'
+import { BellIcon, CalendarIcon, ChartIcon, FocusIcon, GearIcon, SoundOffIcon, SoundOnIcon, TrophyIcon } from './Icons.jsx'
 import { api } from '../lib/api.js'
 import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { activityText, breathPhase, pickLine, pipLines } from '../lib/pip.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
 import { dayLabel, nextWorkdayAt } from '../lib/time.js'
-import { isSimulated, now } from '../lib/clock.js'
+import { isSimulated, now, useRealTime as stopPretending } from '../lib/clock.js'
+import { noteOpened, openedAt } from '../lib/opened.js'
 import TestPanel, { describeTime } from './TestPanel.jsx'
-import { describeReminders, reminderSchedule } from '../lib/reminders.js'
-import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
+import { FOCUS_KEY, SNOOZE_KEY, savedUntil, snoozeDue } from '../lib/pauses.js'
+import { describeReminders, reminderSchedule, scheduleReminders } from '../lib/reminders.js'
+import { calendarAvailable, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 import { getLanguage, plural, t } from '../lib/i18n.js'
-import { desktop } from '../lib/desktop.js'
+import { announceChange, desktop } from '../lib/desktop.js'
 
 const ANIMATION_MS = 2400
 const BUBBLE_MS = 3500
-const SNOOZE_KEY = 'mindful-minion-snooze-until'
-const FOCUS_KEY = 'deskbloom-focus-until'
 export const FOCUS_MINUTES = [30, 60, 120]
 
 // A snooze or a focus pause survives a page reload, as long as it is still ahead.
-function savedUntil(key) {
-  const saved = localStorage.getItem(key)
-  const until = saved ? new Date(saved) : null
+function stillAhead(key) {
+  const until = savedUntil(key)
   return until && until > now() ? until : null
 }
-const savedSnooze = () => savedUntil(SNOOZE_KEY)
-const savedFocus = () => savedUntil(FOCUS_KEY)
+const savedSnooze = () => stillAhead(SNOOZE_KEY)
+const savedFocus = () => stillAhead(FOCUS_KEY)
 const focusLabel = (m) => (m < 60 ? t('{n} min', { n: m }) : plural(m / 60, '{n} hour', '{n} hours'))
 const clock = (d) => d.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
 
-export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
+export default function Dashboard({ dashboard, catalog, onChange, onReset, onRestored }) {
   // testMode comes from the engine: true in development and tester builds, off in release builds.
   const { profile, habit, minion, today, history } = dashboard
   const [view, setView] = useState('home')
@@ -72,6 +71,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     if (until) localStorage.setItem(SNOOZE_KEY, until.toISOString())
     else localStorage.removeItem(SNOOZE_KEY)
     setSnoozeUntilState(until)
+    announceChange()
   }
 
   // Focus mode: no reminders for a while (a meeting, deep work). Breaks can still be taken.
@@ -79,6 +79,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     if (until) localStorage.setItem(FOCUS_KEY, until.toISOString())
     else localStorage.removeItem(FOCUS_KEY)
     setFocusUntilState(until)
+    announceChange()
     setFocusPicker(false)
   }
 
@@ -94,6 +95,16 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     },
     [],
   )
+
+  // A new day started while the app was open: yesterday's messages go away.
+  const shownDate = useRef(today.date)
+  useEffect(() => {
+    if (shownDate.current === today.date) return
+    shownDate.current = today.date
+    setNudge(null)
+    setSkipCheckIn(null)
+    setCelebrate(false)
+  }, [today.date])
 
   // Pip does the break with you while the timer runs. For deep breathing, Pip counts the breaths.
   const activity = doingBreak ? habit.kind : null
@@ -150,7 +161,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   }, [habit.remind_at])
 
   // Optional: also remind after meetings, using Google Calendar (read in the browser only).
-  const afterMeetings = profile.remind_after_meetings
+  const afterMeetings = profile.remind_after_meetings && calendarAvailable()
   useEffect(() => {
     if (!afterMeetings || !calendarConnected) {
       setMeetings([])
@@ -169,29 +180,36 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     }
   }, [afterMeetings, calendarConnected])
 
+  // Opened after working hours, with no break yet today: reminders start from now. Only the
+  // first look counts, so an app left running since the day stays quiet in the evening, and
+  // so does a desktop window that is still hidden after starting with the computer.
+  useEffect(() => {
+    const opened = () => {
+      window.removeEventListener('focus', opened)
+      if (noteOpened(profile, today, now())) onChange({})
+    }
+    if (document.hasFocus()) opened()
+    else window.addEventListener('focus', opened)
+    return () => window.removeEventListener('focus', opened)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Every 45/60/90 minutes during working hours, until today's minion is fully grown (DISCO-22).
   // After an "I did it", the next reminder comes when the next break opens, not before.
   const nextBreakAt = today.next_break_at ? new Date(today.next_break_at) : null
   // While snoozed, the regular reminders wait too: the snooze brings the next one.
   const schedule = dayOpen
-    ? reminderSchedule(profile, now(), meetings, nextBreakAt).filter(
+    ? reminderSchedule(profile, now(), meetings, nextBreakAt, openedAt()).filter(
         (t) => (!snoozeUntil || t > snoozeUntil) && (!focusUntil || t >= focusUntil),
       )
     : []
   const scheduleKey = schedule.map((d) => d.getTime()).join(',')
   useEffect(() => {
-    const cancels = schedule.map((when) =>
-      scheduleAt(
-        when,
-        () => {
-          remind()
-          // The next break just opened: refresh so "I did it" unlocks.
-          if (nextBreakAt && when.getTime() === nextBreakAt.getTime()) api.dashboard().then(onChange, () => {})
-        },
-        now().getTime(),
-      ),
-    )
-    return () => cancels.forEach((cancel) => cancel())
+    return scheduleReminders(schedule, (when) => {
+      remind()
+      // The next break just opened: refresh so "I did it" unlocks.
+      if (nextBreakAt && when.getTime() === nextBreakAt.getTime()) api.dashboard().then(onChange, () => {})
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduleKey])
 
@@ -203,7 +221,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       return undefined
     }
     return scheduleAt(
-      snoozeUntil,
+      snoozeDue(snoozeUntil, focusUntil),
       () => {
         setSnoozeUntil(null)
         remind()
@@ -211,7 +229,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       now().getTime(),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snoozeUntil, dayOpen])
+  }, [snoozeUntil, focusUntil, dayOpen])
 
   // When focus mode ends, the regular reminders come back.
   useEffect(() => {
@@ -286,6 +304,19 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     if (result) onChange(result)
   }
 
+  // Leaves the pretend clock. A snooze or focus pause set on it would end at a pretend
+  // time, so both go too, and reminders start from the real time.
+  async function backToRealTime() {
+    stopPretending()
+    setSnoozeUntil(null)
+    setFocusUntil(null)
+    setNudge(null)
+    const result = await run(() => api.dashboard())
+    if (!result) return
+    noteOpened(result.profile, result.today, now())
+    onChange(result)
+  }
+
   async function toggleSounds() {
     const result = await run(() => api.updateProfile({ sounds_enabled: !sounds }))
     if (result) onChange(result)
@@ -306,6 +337,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
           if (r) onChange(r)
         }}
         onReset={onReset}
+        onRestored={onRestored}
       />
     )
   }
@@ -315,7 +347,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
   return (
     <main className="dashboard">
       <header className="topbar">
-        <span>{greeting}</span>
+        <h2>{greeting}</h2>
         <nav className="topbar__actions" aria-label={t('Menu')}>
           <button
             className="icon-btn"
@@ -327,16 +359,25 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
             {sounds ? <SoundOnIcon /> : <SoundOffIcon />}
           </button>
           <LanguageMenu />
-          <button className="icon-btn" onClick={() => setView('reports')} aria-label={t('Reports')} title={t('Reports')}>
+          <button className="icon-btn icon-btn--wide" onClick={() => setView('reports')} aria-label={t('Reports')} title={t('Reports')}>
             <ChartIcon />
+            <span className="icon-btn__label" aria-hidden="true">{t('Reports')}</span>
           </button>
-          <button className="icon-btn" onClick={() => setView('settings')} aria-label={t('Open settings')} title={t('Settings')}>
+          <button className="icon-btn icon-btn--wide" onClick={() => setView('settings')} aria-label={t('Open settings')} title={t('Settings')}>
             <GearIcon />
+            <span className="icon-btn__label" aria-hidden="true">{t('Settings')}</span>
           </button>
         </nav>
       </header>
 
-      {isSimulated() && <p className="test-banner">🧪 Test mode: pretending it's {describeTime(now())}</p>}
+      {isSimulated() && <p className="test-banner">Test mode: pretending it's {describeTime(now())}</p>}
+
+      {isSimulated() && (
+        <div className="test-clock">
+          <span>This is not the real time. The next reminder and all other times here follow the pretend clock. It is really {describeTime(new Date())}.</span>
+          <button className="btn btn--primary btn--small" disabled={busy} onClick={backToRealTime}>Go back to real time</button>
+        </div>
+      )}
 
       {nudge && (
         <div className="nudge" role="alert">
@@ -346,111 +387,114 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
       {error && <p className="error" role="alert">{error}</p>}
 
       {dayOpen && (
-        <p className="muted reminders" role="note">
-          {t('🔔 Reminders {when}', { when: describeReminders(profile) })}
-          {' · '}
-          {focusUntil
-            ? t('🎯 focus mode until {time}, reminders paused', { time: clock(focusUntil) })
-            : snoozeUntil
-              ? t('snoozed until {time}', { time: clock(snoozeUntil) })
-              : schedule.length > 0
-                ? t('next at {time}', { time: clock(schedule[0]) })
-                : t('no more reminders today')}
-        </p>
-      )}
-      {dayOpen && (
-        <div className="focus">
-          {focusUntil ? (
-            <button className="btn btn--ghost btn--small" onClick={() => setFocusUntil(null)}>{t('End focus mode')}</button>
-          ) : focusPicker ? (
-            <>
-              <span className="muted">{t('Pause reminders for')}</span>
-              {FOCUS_MINUTES.map((m) => (
-                <button key={m} className="chip" onClick={() => setFocusUntil(new Date(now().getTime() + m * 60_000))}>
-                  {focusLabel(m)}
-                </button>
-              ))}
-              <button className="btn btn--ghost btn--small" onClick={() => setFocusPicker(false)}>{t('Cancel')}</button>
-            </>
-          ) : (
-            <button className="btn btn--ghost btn--small" onClick={() => setFocusPicker(true)}>
-              {t('🎯 In a meeting or focusing? Pause reminders')}
-            </button>
-          )}
+        <div className="statusbar">
+          <p className="muted reminders" role="note">
+            <BellIcon />
+            <span>
+              {t('Reminders {when}', { when: describeReminders({ ...profile, remind_after_meetings: afterMeetings }) })}
+              {' · '}
+              {focusUntil
+                ? t('focus mode until {time}, reminders paused', { time: clock(focusUntil) })
+                : snoozeUntil
+                  ? t('snoozed until {time}', { time: clock(snoozeUntil) })
+                  : schedule.length > 0
+                    ? t('next at {time}', { time: clock(schedule[0]) })
+                    : t('no more reminders today')}
+            </span>
+          </p>
+          <div className="focus">
+            {focusUntil ? (
+              <button className="btn btn--ghost btn--small" onClick={() => setFocusUntil(null)}>{t('End focus mode')}</button>
+            ) : focusPicker ? (
+              <>
+                <span className="muted">{t('Pause reminders for')}</span>
+                {FOCUS_MINUTES.map((m) => (
+                  <button key={m} className="chip" onClick={() => setFocusUntil(new Date(now().getTime() + m * 60_000))}>
+                    {focusLabel(m)}
+                  </button>
+                ))}
+                <button className="btn btn--ghost btn--small" onClick={() => setFocusPicker(false)}>{t('Cancel')}</button>
+              </>
+            ) : (
+              <button className="btn btn--ghost btn--small" onClick={() => setFocusPicker(true)}>
+                <FocusIcon />
+                {t('In a meeting or focusing? Pause reminders')}
+              </button>
+            )}
+          </div>
         </div>
       )}
       {afterMeetings && !calendarConnected && (
         <div className="card calendar-prompt">
-          {calendarConfigured() ? (
-            <>
-              <span>{t('Connect Google Calendar so I can also remind you after your meetings.')}</span>
-              <button className="btn btn--primary" onClick={handleConnectCalendar}>{t('📅 Connect Google Calendar')}</button>
-            </>
-          ) : (
-            <span className="muted">{t("Google Calendar isn't set up for this app yet, so I'll stick to your regular reminders.")}</span>
-          )}
+          <span>{t('Connect Google Calendar so I can also remind you after your meetings.')}</span>
+          <button className="btn btn--primary" onClick={handleConnectCalendar}><CalendarIcon />{t('Connect Google Calendar')}</button>
         </div>
       )}
       {afterMeetings && calendarConnected && (
-        <p className="muted">{plural(meetings.length, '📅 Google Calendar connected · {n} meeting today', '📅 Google Calendar connected · {n} meetings today')}</p>
+        <p className="muted with-icon"><CalendarIcon />{plural(meetings.length, 'Google Calendar connected · {n} meeting today', 'Google Calendar connected · {n} meetings today')}</p>
       )}
 
-      <section className="card companion">
-        <button className="pip-tap" onClick={tapPip} aria-label={t('Say hi to {name}', { name: companion })}>
-          <Minion stage={minion.stage} animation={animation} activity={activity} mood={pipMood()} size={220} />
-        </button>
-        {bubble && (
-          <p className="bubble pip-bubble" role="status">
-            {t(bubble)}
-          </p>
-        )}
-        {activity && (
-          <p className="pip-coach" role="status">
-            {activityText(activity, companion)}
-            {breathing && <strong className="pip-coach__breath"> {t(breathPhase(breathSeconds))}</strong>}
-          </p>
-        )}
-        <GrowthBar minion={minion} />
-        {habit.minions_grown > 0 && <p className="muted">{t('🏆 Fully grown days: {n}', { n: habit.minions_grown })}</p>}
-        {minion.max && !celebrate && (
-          <button className="btn btn--primary" onClick={() => setCelebrate(true)}>{t('🎉 Celebrate again')}</button>
-        )}
-      </section>
+      <div className="dashboard__today">
+        <section className="card companion">
+          <button className="pip-tap" onClick={tapPip} aria-label={t('Say hi to {name}', { name: companion })}>
+            <Minion stage={minion.stage} animation={animation} activity={activity} mood={pipMood()} size={220} />
+          </button>
+          {bubble && (
+            <p className="bubble pip-bubble" role="status">
+              {t(bubble)}
+            </p>
+          )}
+          {activity && (
+            <p className="pip-coach" role="status">
+              {activityText(activity, companion)}
+              {breathing && <strong className="pip-coach__breath"> {t(breathPhase(breathSeconds))}</strong>}
+            </p>
+          )}
+          <GrowthBar minion={minion} />
+          {habit.minions_grown > 0 && <p className="muted with-icon"><TrophyIcon />{t('Fully grown days: {n}', { n: habit.minions_grown })}</p>}
+          {minion.max && !celebrate && (
+            <button className="btn btn--primary" onClick={() => setCelebrate(true)}>{t('Celebrate again')}</button>
+          )}
+        </section>
 
-      <TaskCard
-        habit={habit}
-        rotation={dashboard.rotation}
-        today={today}
-        musicEnabled={profile.music_enabled}
-        busy={busy}
-        onDone={handleDone}
-        onSnooze={handleSnooze}
-        snoozedUntil={snoozeUntil}
-        onCancelSnooze={() => setSnoozeUntil(null)}
-        onSkip={handleSkip}
-        onTimerChange={setDoingBreak}
-      />
+        <div className="dashboard__task">
+          <TaskCard
+            habit={habit}
+            rotation={dashboard.rotation}
+            today={today}
+            musicEnabled={profile.music_enabled}
+            busy={busy}
+            onDone={handleDone}
+            onSnooze={handleSnooze}
+            snoozedUntil={snoozeUntil}
+            onCancelSnooze={() => setSnoozeUntil(null)}
+            onSkip={handleSkip}
+            onTimerChange={setDoingBreak}
+          />
 
-      {skipCheckIn && (
-        <SkipPanel
-          reminderTime={firstSlot}
-          reminderDay={reminderDay}
-          reminderSet={Boolean(habit.remind_at)}
-          permission={notificationPermission()}
-          onSaveNote={(note) => run(() => api.addNote(skipCheckIn.id, note))}
-          onRemindTomorrow={handleRemindTomorrow}
-          onClose={() => setSkipCheckIn(null)}
-        />
-      )}
-      {!skipCheckIn && habit.remind_at && (
-        <p className="muted">{t('🔔 Reminder set for {time}.', { time: new Date(habit.remind_at).toLocaleString(getLanguage(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })}</p>
-      )}
+          {skipCheckIn && (
+            <SkipPanel
+              reminderTime={firstSlot}
+              reminderDay={reminderDay}
+              reminderSet={Boolean(habit.remind_at)}
+              permission={notificationPermission()}
+              onSaveNote={(note) => run(() => api.addNote(skipCheckIn.id, note))}
+              onRemindTomorrow={handleRemindTomorrow}
+              onClose={() => setSkipCheckIn(null)}
+            />
+          )}
+          {!skipCheckIn && habit.remind_at && (
+            <p className="muted with-icon"><BellIcon />{t('Reminder set for {time}.', { time: new Date(habit.remind_at).toLocaleString(getLanguage(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })}</p>
+          )}
+        </div>
+      </div>
 
-      <WeekStrip history={history} />
+      <div className="dashboard__progress">
+        <WeekStrip history={history} />
+        <Orchard orchard={dashboard.orchard} companionName={companion} />
+      </div>
 
-      <Orchard orchard={dashboard.orchard} companionName={companion} />
-
-      {catalog.test_mode && <TestPanel profile={profile} workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} />}
+      {catalog.test_mode && <TestPanel profile={profile} workStart={profile.work_start} workdays={profile.workdays} onChange={onChange} onRealTime={backToRealTime} />}
 
       {celebrate && (
         <Celebration companionName={companion} minionsGrown={habit.minions_grown} onClose={() => setCelebrate(false)} />

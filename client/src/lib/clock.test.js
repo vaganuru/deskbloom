@@ -6,6 +6,14 @@ describe('clock', () => {
     expect(Math.abs(now().getTime() - Date.now())).toBeLessThan(50)
   })
 
+  it('ignores a pretend time without test mode', () => {
+    setSimulatedTime(new Date(2030, 0, 1))
+    vi.stubEnv('VITE_TEST_MODE', '0')
+    expect(isSimulated()).toBe(false)
+    expect(now().getFullYear()).toBe(new Date().getFullYear())
+    vi.unstubAllEnvs()
+  })
+
   it('can pretend it is another day, and keeps ticking from there', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 11, 9, 12, 0))

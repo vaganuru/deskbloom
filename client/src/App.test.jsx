@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
 import { catalog, dashboard } from './test/fixtures.js'
 import { ApiError } from './lib/api.js'
+import { announceChange } from './lib/desktop.js'
 
 vi.mock('./lib/api.js', async (importOriginal) => {
   const actual = await importOriginal()
@@ -39,9 +40,10 @@ describe('App', () => {
   it('shows onboarding for a new device, then the dashboard', async () => {
     const user = userEvent.setup()
     api.createProfile.mockResolvedValue({ ...dashboard(), device_token: 'tok-1' })
+    api.dashboard.mockResolvedValue(dashboard())
     render(<App />)
     await onboard(user)
-    expect(await screen.findByText('✅ I did it')).toBeInTheDocument()
+    expect(await screen.findByText('I did it')).toBeInTheDocument()
     expect(getToken()).toBe('tok-1')
   })
 
@@ -96,7 +98,7 @@ describe('App', () => {
     localStorage.removeItem('mindful-minion-device-token')
     render(<App />)
     expect(screen.getByText(/plant your seed/)).toBeInTheDocument()
-    expect(screen.queryByText('🍏 DeskBloom')).toBeNull()
+    expect(screen.queryByText('DeskBloom')).toBeNull()
     window.history.replaceState(null, '', '/')
   })
 
@@ -113,5 +115,37 @@ describe('App', () => {
     await waitFor(() => expect(heard).toHaveBeenCalled())
     channel.close()
     localStorage.removeItem('mindful-minion-device-token')
+  })
+})
+
+describe('App left open', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const onDay = (date, done) => dashboard({ today: { ...dashboard().today, date, done_count: done } })
+
+  it('starts the new day by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date(2026, 11, 9, 23, 59, 50))
+    localStorage.setItem('mindful-minion-device-token', 'tok')
+    api.dashboard.mockResolvedValue(onDay('2026-12-09', 3))
+    render(<App />)
+    expect(await screen.findByText(/break 4 of 7/)).toBeInTheDocument()
+    api.dashboard.mockResolvedValue(onDay('2026-12-10', 0))
+    await act(async () => {}) // the day check is running now
+    await act(async () => vi.advanceTimersByTime(31_000))
+    expect(await screen.findByText(/break 1 of 7/)).toBeInTheDocument()
+  })
+
+  it('follows another tab, also when it starts over', async () => {
+    localStorage.setItem('mindful-minion-device-token', 'tok')
+    api.dashboard.mockResolvedValue(onDay('2026-12-09', 0))
+    render(<App />)
+    await screen.findByText(/break 1 of 7/)
+    api.dashboard.mockResolvedValue(onDay('2026-12-09', 1))
+    announceChange()
+    expect(await screen.findByText(/break 2 of 7/)).toBeInTheDocument()
+    api.dashboard.mockRejectedValue(new ApiError(401, ['gone']))
+    announceChange()
+    expect(await screen.findByText(/Welcome to/)).toBeInTheDocument()
   })
 })

@@ -6,10 +6,10 @@
 # then prints a public https://....trycloudflare.com link. The link works while
 # this window stays open; press Enter to stop. Each run gives a new link.
 #
-# Options: -NoTestMode hides test mode, -Port 3000 picks the local port,
+# Options: -TestMode shows the test tools, -Port 3000 picks the local port,
 #          -Detach leaves everything running and returns right away.
 param(
-  [switch]$NoTestMode,
+  [switch]$TestMode,
   [int]$Port = 3000,
   [switch]$Detach
 )
@@ -27,12 +27,12 @@ Write-Host '1/4 Building the React app...'
 Push-Location client
 if (-not (Test-Path node_modules)) { npm install --silent | Out-Null }
 # Test mode lives in the app now (it keeps its data on each tester's device).
-if ($NoTestMode) { npm run build --silent | Out-Null } else { npm run build --silent -- --mode tester | Out-Null }
+if ($TestMode) { npm run build --silent -- --mode tester | Out-Null } else { npm run build --silent | Out-Null }
 Pop-Location
 
 Write-Host '2/4 Preparing the database...'
 $env:RAILS_ENV = 'production'
-if ($NoTestMode) { Remove-Item Env:ENABLE_TEST_MODE -ErrorAction SilentlyContinue } else { $env:ENABLE_TEST_MODE = '1' }
+if ($TestMode) { $env:ENABLE_TEST_MODE = '1' } else { Remove-Item Env:ENABLE_TEST_MODE -ErrorAction SilentlyContinue }
 ruby bin/rails db:prepare | Out-Null
 
 Write-Host "3/4 Starting the app on port $Port..."

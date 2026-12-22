@@ -3,6 +3,7 @@ import { startTaskMusic } from '../lib/audio.js'
 import { formatClock } from '../lib/time.js'
 import { now } from '../lib/clock.js'
 import { getLanguage, plural, t } from '../lib/i18n.js'
+import { CheckIcon, ClockIcon, HabitIcon, MusicIcon, PlayIcon } from './Icons.jsx'
 
 const clockTime = (d) => d.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
 
@@ -31,7 +32,7 @@ function Instructions({ habit }) {
 // One break per reminder: each "I did it" grows today's minion until it is fully grown.
 // After a break, "I did it" stays visible but locked until the next break opens.
 export default function TaskCard({ habit, rotation = [], today, musicEnabled, onDone, onSnooze, onSkip, busy, snoozedUntil = null, onCancelSnooze, onTimerChange }) {
-  const [secondsLeft, setSecondsLeft] = useState(null)
+  const [timerEnds, setTimerEnds] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
   const [, setTick] = useState(0)
   const stopMusic = useRef(null)
@@ -47,11 +48,13 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
     return () => clearTimeout(id)
   })
 
+  // Counted from the end time, so the timer stays right when the browser slows a hidden tab.
+  const secondsLeft = timerEnds === null ? null : Math.max(0, Math.ceil((timerEnds - Date.now()) / 1000))
   useEffect(() => {
     if (secondsLeft === null || secondsLeft <= 0) return undefined
-    const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
+    const id = setTimeout(() => setTick((t) => t + 1), 1000)
     return () => clearTimeout(id)
-  }, [secondsLeft])
+  })
 
   useEffect(() => () => stopMusic.current?.(), [])
 
@@ -72,12 +75,13 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
     }
   }
 
-  function done() {
+  // An answer ends the break: the music and the timer stop with it.
+  function answer(action) {
     stopMusic.current?.()
     stopMusic.current = null
     setMusicOn(false)
-    setSecondsLeft(null)
-    onDone()
+    setTimerEnds(null)
+    action()
   }
 
   const running = secondsLeft !== null
@@ -90,7 +94,7 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
   return (
     <section className="card task" aria-label={t('Your habit task')}>
       <header className="task__header">
-        <span className="task__emoji" aria-hidden="true">{habit.emoji}</span>
+        <span className="task__icon"><HabitIcon kind={habit.kind} /></span>
         <div>
           <h2>{habit.title}</h2>
           <p className="muted">
@@ -105,58 +109,62 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
             const isNext = !today.complete && i === today.done_count % rotation.length
             return (
               <li key={h.kind} className={`task__mix-item ${isNext ? 'task__mix-item--now' : ''}`} aria-current={isNext ? 'step' : undefined}>
-                <span aria-hidden="true">{h.emoji}</span> {h.title}
+                <HabitIcon kind={h.kind} />
+                {h.title}
               </li>
             )
           })}
         </ol>
       )}
 
-      {state === 'day-off' && <p className="muted">{t('🌙 Today is your day off. Pip is resting too. See you on your next workday!')}</p>}
-      {state === 'done' && <p className="success">{t('🎉 All {goal} breaks done. Pip is fully grown for today! See you on your next workday.', { goal: today.goal })}</p>}
-      {state === 'skipped' && <p className="muted">{t("You're resting today. That's okay. See you on your next workday! 🤗")}</p>}
+      {state === 'day-off' && <p className="muted">{t('Today is your day off. Pip is resting too. See you on your next workday!')}</p>}
+      {state === 'done' && <p className="success">{t('All {goal} breaks done. Pip is fully grown for today! See you on your next workday.', { goal: today.goal })}</p>}
+      {state === 'skipped' && <p className="muted">{t("You're resting today. That's okay. See you on your next workday!")}</p>}
 
       {state === 'open' && (
         <>
           <Instructions habit={habit} />
           <div className="row">
             {!running && (
-              <button className="btn" onClick={() => setSecondsLeft(habit.duration_minutes * 60)}>
-                {t('▶ Start {n}-min timer', { n: habit.duration_minutes })}
+              <button className="btn" onClick={() => setTimerEnds(Date.now() + habit.duration_minutes * 60_000)}>
+                <PlayIcon />
+                {t('Start {n}-min timer', { n: habit.duration_minutes })}
               </button>
             )}
             {running && (
               <span className="timer" role="timer" aria-live="off">
-                {secondsLeft > 0 ? formatClock(secondsLeft) : t('Time is up! 🎉')}
+                {secondsLeft > 0 ? formatClock(secondsLeft) : t('Time is up!')}
               </span>
             )}
             {musicEnabled && (
               <button className="btn btn--ghost" aria-pressed={musicOn} onClick={toggleMusic}>
-                {musicOn ? t('🔇 Music off') : t('🎵 Music on')}
+                <MusicIcon />
+                {musicOn ? t('Music off') : t('Music on')}
               </button>
             )}
           </div>
 
           {locked && (
             <p className="task__wait" role="status">
-              {t('⏳ Nice work! Pip is growing. Your next break opens at {time}', { time: clockTime(opensAt) })}{' '}
+              {t('Nice work! Pip is growing. Your next break opens at {time}', { time: clockTime(opensAt) })}{' '}
               <span className="muted">{t('(in {wait})', { wait: formatClock(Math.ceil(waitMs / 1000)) })}</span>
             </p>
           )}
 
           {!locked && snoozedUntil && (
             <p className="task__wait" role="status">
-              {t('😴 Snoozed. I\'ll remind you again at {time}. Ready sooner? Just click "I did it".', { time: clockTime(snoozedUntil) })}{' '}
+              {t('Snoozed. I\'ll remind you again at {time}. Ready sooner? Just click "I did it".', { time: clockTime(snoozedUntil) })}{' '}
               <button className="btn btn--ghost btn--small" onClick={onCancelSnooze}>{t('Cancel snooze')}</button>
             </p>
           )}
 
           <div className="task__actions">
-            <button className="btn btn--primary btn--big" onClick={done} disabled={busy || locked}>{t('✅ I did it')}</button>
+            <button className="btn btn--primary btn--big" onClick={() => answer(onDone)} disabled={busy || locked}><CheckIcon />{t('I did it')}</button>
             <button className="btn" onClick={onSnooze} disabled={busy || locked || Boolean(snoozedUntil)}>
-              {snoozedUntil ? t('⏰ Snoozed until {time}', { time: clockTime(snoozedUntil) }) : t('⏰ Snooze')}
+              <ClockIcon />
+              {snoozedUntil ? t('Snoozed until {time}', { time: clockTime(snoozedUntil) }) : t('Snooze')}
             </button>
-            <button className="btn" onClick={onSkip} disabled={busy}>{t('🙅 Not today')}</button>
+            <button className="btn" onClick={() => answer(onSkip)} disabled={busy}>{t('Not today')}</button>
           </div>
         </>
       )}

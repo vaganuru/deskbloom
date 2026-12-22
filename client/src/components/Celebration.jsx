@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import Minion from './Minion.jsx'
 import { t } from '../lib/i18n.js'
 
-const COLORS = ['#7ccf4c', '#ffd54a', '#ff9aa2', '#6ec6ff', '#b388ff']
+const COLORS = ['#6fc044', '#1f6b45', '#f0c04a', '#a9d8bd', '#ffffff']
 
 export default function Celebration({ companionName, minionsGrown, onClose }) {
   const confetti = useMemo(
@@ -22,11 +22,11 @@ export default function Celebration({ companionName, minionsGrown, onClose }) {
       ))}
       <div className="celebration__card card">
         <Minion stage="minion" animation="dance" mood="proud" size={220} />
-        <h2>{t('🎉 {name} is fully grown! 🎉', { name: companionName })}</h2>
+        <h2>{t('{name} is fully grown!', { name: companionName })}</h2>
         <p>{t('You took every break today. Your body and mind thank you!')}</p>
-        <p className="muted">{t('Tomorrow I start again as a little seed. 🌱')}</p>
+        <p className="muted">{t('Tomorrow I start again as a little seed.')}</p>
         {minionsGrown > 0 && <p className="muted">{t('Fully grown days so far: {n}', { n: minionsGrown })}</p>}
-        <button className="btn btn--primary" onClick={onClose}>{t('Yay! 🎉')}</button>
+        <button className="btn btn--primary" onClick={onClose}>{t('Yay!')}</button>
       </div>
     </div>
   )
