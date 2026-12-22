@@ -70,6 +70,16 @@ describe('CornerPip', () => {
     expect(showNotification.mock.calls[0][2]).toEqual({ silent: true })
   })
 
+  it('reminds in the evening when the app was opened after working hours', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date(2026, 11, 9, 17, 41))
+    localStorage.setItem('deskbloom-opened-at', new Date(2026, 11, 9, 17, 40).toISOString())
+    api.dashboard.mockResolvedValue(dashboard())
+    render(<CornerPip />)
+    await waitFor(() => expect(scheduleAt).toHaveBeenCalledTimes(1))
+    expect(scheduleAt.mock.calls[0][0]).toEqual(new Date(2026, 11, 9, 18, 40))
+  })
+
   it('has no reminders on a finished day', async () => {
     api.dashboard.mockResolvedValue(dashboard({ today: { ...dashboard().today, complete: true }, minion: minion({ max: true, done: 7 }) }))
     render(<CornerPip />)

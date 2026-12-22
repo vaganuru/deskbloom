@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Dashboard from './Dashboard.jsx'
 import { catalog, dashboard, minion, report } from '../test/fixtures.js'
@@ -62,6 +63,56 @@ describe('Dashboard', () => {
     d.profile.name = null
     setup(d)
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
+  })
+
+  describe('opened after working hours', () => {
+    const at = (h, m) => new Date(2026, 11, 9, h, m)
+    let focused
+    beforeEach(() => {
+      focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+      vi.useFakeTimers()
+      vi.setSystemTime(at(17, 40))
+    })
+    afterEach(() => vi.useRealTimers())
+    const show = (d = dashboard()) => {
+      function Host() {
+        const [data, setData] = useState(d)
+        return <Dashboard dashboard={data} catalog={catalog} onReset={vi.fn()} onChange={(next) => setData((prev) => ({ ...prev, ...next }))} />
+      }
+      return render(<Host />)
+    }
+
+    it('starts the reminders from now, and a reload keeps the same time', () => {
+      const { unmount } = show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+      unmount()
+      vi.setSystemTime(at(17, 50))
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
+
+    it('stays quiet when breaks were already taken today', () => {
+      const d = dashboard()
+      d.today.done_count = 3
+      show(d)
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+    })
+
+    it('stays quiet when the app was left open since the working day', () => {
+      vi.setSystemTime(at(16, 30))
+      show()
+      vi.setSystemTime(at(17, 40))
+      fireEvent.focus(window)
+      expect(localStorage.getItem('deskbloom-opened-at')).toBeNull()
+    })
+
+    it('waits for the first look when the window starts hidden', () => {
+      focused.mockReturnValue(false)
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+      fireEvent.focus(window)
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
   })
 
   describe('focus mode', () => {

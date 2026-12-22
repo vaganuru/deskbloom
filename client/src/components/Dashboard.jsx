@@ -16,6 +16,7 @@ import { activityText, breathPhase, pickLine, pipLines } from '../lib/pip.js'
 import { askNotificationPermission, notificationPermission, scheduleAt, showNotification } from '../lib/notifications.js'
 import { dayLabel, nextWorkdayAt } from '../lib/time.js'
 import { isSimulated, now } from '../lib/clock.js'
+import { noteOpened, openedAt } from '../lib/opened.js'
 import TestPanel, { describeTime } from './TestPanel.jsx'
 import { describeReminders, reminderSchedule } from '../lib/reminders.js'
 import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
@@ -169,12 +170,26 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
     }
   }, [afterMeetings, calendarConnected])
 
+  // Opened after working hours, with no break yet today: reminders start from now. Only the
+  // first look counts, so an app left running since the day stays quiet in the evening, and
+  // so does a desktop window that is still hidden after starting with the computer.
+  useEffect(() => {
+    const opened = () => {
+      window.removeEventListener('focus', opened)
+      if (noteOpened(profile, today, now())) onChange({})
+    }
+    if (document.hasFocus()) opened()
+    else window.addEventListener('focus', opened)
+    return () => window.removeEventListener('focus', opened)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Every 45/60/90 minutes during working hours, until today's minion is fully grown (DISCO-22).
   // After an "I did it", the next reminder comes when the next break opens, not before.
   const nextBreakAt = today.next_break_at ? new Date(today.next_break_at) : null
   // While snoozed, the regular reminders wait too: the snooze brings the next one.
   const schedule = dayOpen
-    ? reminderSchedule(profile, now(), meetings, nextBreakAt).filter(
+    ? reminderSchedule(profile, now(), meetings, nextBreakAt, openedAt()).filter(
         (t) => (!snoozeUntil || t > snoozeUntil) && (!focusUntil || t >= focusUntil),
       )
     : []
