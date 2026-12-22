@@ -114,7 +114,8 @@ export default function CornerPip() {
           {bubble}
         </p>
       )}
-      <button className="corner__pip" onClick={openMain} aria-label={t('Open DeskBloom')}>
+      {/* Small Pip fills the drawing, so the button starts below the grip and never covers it. */}
+      <button className="corner__pip" style={{ marginTop: 0 }} onClick={openMain} aria-label={t('Open DeskBloom')}>
         <Minion stage={minion?.stage || 'seed'} animation={due ? 'nudge' : 'idle'} mood={due ? 'surprised' : undefined} size={110} />
       </button>
       {minion && today?.workday && (
