@@ -1,263 +1,244 @@
+import { useId } from 'react'
 import { t } from '../lib/i18n.js'
 
 // Pip, the green apple buddy. One original SVG character that grows through 6 stages.
-const GREEN = '#7ccf4c'
-const GREEN_DARK = '#4e9a2a'
+// Shapes are flat with one shadow side; the light comes from the top left.
+const INK = '#16261d'
+const SKIN = '#7cc84f'
+const SKIN_SHADE = '#5aa83a'
+const STALK = '#4e9a45'
+const WOOD = '#6d4a30'
+const SOIL = '#805a3e'
+const EVERGREEN = { light: '#2f8a5a', dark: '#1f6b45' }
+const FRESH = { light: '#8fd36a', dark: '#5aa83a' }
+
+// Up to this size (the desktop corner, the orchard) Pip is drawn larger and without the soil.
+const SMALL_SIZE = 110
+
+const mirror = (x) => `translate(${2 * x} 0) scale(-1 1)`
 
 // Pip's faces: happy, calm, rest (eyes closed), proud, surprised and sleepy.
 // Open eyes blink every few seconds (see .minion-eyes in styles.css).
-function Eyes({ cx, cy, scale, mood }) {
-  const eye = 4 * scale
-  const gap = 11 * scale
-  const ink = { stroke: '#2b2b2b', strokeWidth: 2 * scale, fill: 'none', strokeLinecap: 'round' }
+function Eyes({ cx, cy, scale: k, mood }) {
+  const eyes = [cx - 12.5 * k, cx + 12.5 * k]
+  const ink = { stroke: INK, strokeWidth: 2.6 * k, fill: 'none', strokeLinecap: 'round' }
   if (mood === 'rest') {
     return (
       <g className="minion-eyes--closed" {...ink}>
-        <path d={`M${cx - gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
-        <path d={`M${cx + gap - eye} ${cy} q${eye} ${eye} ${eye * 2} 0`} />
+        {eyes.map((x) => <path key={x} d={`M${x - 4.5 * k} ${cy} q${4.5 * k} ${4.5 * k} ${9 * k} 0`} />)}
       </g>
     )
   }
   if (mood === 'proud') {
     return (
       <g className="minion-eyes--proud" {...ink}>
-        <path d={`M${cx - gap - eye} ${cy + eye / 2} q${eye} ${-eye * 1.6} ${eye * 2} 0`} />
-        <path d={`M${cx + gap - eye} ${cy + eye / 2} q${eye} ${-eye * 1.6} ${eye * 2} 0`} />
+        {eyes.map((x) => <path key={x} d={`M${x - 4.5 * k} ${cy + 2 * k} q${4.5 * k} ${-7 * k} ${9 * k} 0`} />)}
       </g>
     )
   }
   if (mood === 'sleepy') {
     return (
-      <g className="minion-eyes--sleepy">
-        <ellipse cx={cx - gap} cy={cy + eye / 3} rx={eye} ry={eye / 2} fill="#2b2b2b" />
-        <ellipse cx={cx + gap} cy={cy + eye / 3} rx={eye} ry={eye / 2} fill="#2b2b2b" />
-        <path d={`M${cx - gap - eye * 1.2} ${cy - eye / 6} h${eye * 2.4} M${cx + gap - eye * 1.2} ${cy - eye / 6} h${eye * 2.4}`} {...ink} />
+      <g className="minion-eyes--sleepy" fill={INK}>
+        {eyes.map((x) => <path key={x} d={`M${x - 4.8 * k} ${cy} h${9.6 * k} a${4.8 * k} ${4.6 * k} 0 0 1 ${-9.6 * k} 0z`} />)}
       </g>
     )
   }
-  const r = mood === 'surprised' ? eye * 1.3 : eye
+  const open = (mood === 'surprised' ? 1.2 : 1) * k
   return (
     <g className="minion-eyes">
-      <circle cx={cx - gap} cy={cy} r={r} fill="#2b2b2b" />
-      <circle cx={cx + gap} cy={cy} r={r} fill="#2b2b2b" />
-      <circle cx={cx - gap + r / 3} cy={cy - r / 3} r={r / 3} fill="#fff" />
-      <circle cx={cx + gap + r / 3} cy={cy - r / 3} r={r / 3} fill="#fff" />
+      {eyes.map((x) => <ellipse key={x} cx={x} cy={cy} rx={4.1 * open} ry={5.2 * open} fill={INK} />)}
+      {eyes.map((x) => <circle key={x} cx={x + 1.3 * k} cy={cy - 1.9 * k} r={1.5 * k} fill="#fff" />)}
     </g>
   )
 }
 
-function Mouth({ cx, cy, scale, mood }) {
-  const ink = { stroke: '#2b2b2b', strokeWidth: 2 * scale, strokeLinecap: 'round' }
+function Mouth({ cx, cy, scale: k, mood }) {
+  const ink = { stroke: INK, strokeWidth: 2.6 * k, fill: 'none', strokeLinecap: 'round' }
   if (mood === 'calm' || mood === 'rest' || mood === 'sleepy') {
-    return <path className="minion-mouth--small" d={`M${cx - 5 * scale} ${cy + 9 * scale} h${10 * scale}`} {...ink} />
+    return <path className="minion-mouth--small" d={`M${cx - 4 * k} ${cy + 9 * k} q${4 * k} ${1.6 * k} ${8 * k} 0`} {...ink} />
   }
   if (mood === 'surprised') {
-    return <ellipse className="minion-mouth--o" cx={cx} cy={cy + 10 * scale} rx={3 * scale} ry={4 * scale} fill="#2b2b2b" />
+    return <ellipse className="minion-mouth--o" cx={cx} cy={cy + 10 * k} rx={3 * k} ry={3.8 * k} fill={INK} />
   }
   if (mood === 'proud') {
-    return (
-      <path
-        className="minion-mouth--grin"
-        d={`M${cx - 8 * scale} ${cy + 6 * scale} q${8 * scale} ${12 * scale} ${16 * scale} 0z`}
-        fill="#8a2f3a"
-        {...ink}
-      />
-    )
+    return <path className="minion-mouth--grin" d={`M${cx - 7 * k} ${cy + 6 * k} h${14 * k} a${7 * k} ${8 * k} 0 0 1 ${-14 * k} 0z`} fill={INK} />
   }
-  return <path d={`M${cx - 6 * scale} ${cy + 7 * scale} q${6 * scale} ${7 * scale} ${12 * scale} 0`} fill="none" {...ink} />
+  return <path d={`M${cx - 5.5 * k} ${cy + 7 * k} q${5.5 * k} ${6.5 * k} ${11 * k} 0`} {...ink} />
 }
 
 function Face({ cx, cy, scale = 1, mood = 'happy' }) {
-  const gap = 11 * scale
   return (
     <g className="minion-face" data-mood={mood}>
       <Eyes cx={cx} cy={cy} scale={scale} mood={mood} />
-      <ellipse cx={cx - gap - 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
-      <ellipse cx={cx + gap + 6 * scale} cy={cy + 8 * scale} rx={4 * scale} ry={2.5 * scale} fill="#ff9aa2" opacity="0.8" />
+      {[-19.5, 19.5].map((dx) => (
+        <ellipse key={dx} cx={cx + dx * scale} cy={cy + 8 * scale} rx={4.4 * scale} ry={2.8 * scale} fill="#ff9d9d" opacity="0.8" />
+      ))}
       <Mouth cx={cx} cy={cy} scale={scale} mood={mood} />
     </g>
   )
 }
 
-function Leaf({ x, y, size = 1, flip = false }) {
+function Leaf({ x, y, size = 1, turn = 0, color = EVERGREEN }) {
   return (
-    <path
-      d={`M${x} ${y} q${(flip ? -1 : 1) * 14 * size} ${-14 * size} ${(flip ? -1 : 1) * 26 * size} ${-6 * size} q${(flip ? 1 : -1) * 10 * size} ${12 * size} ${(flip ? 1 : -1) * 26 * size} ${6 * size}z`}
-      fill={GREEN_DARK}
-    />
+    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
+      <path d="M0 0 C5 -13 21 -17 34 -8 C27 6 11 10 0 0z" fill={color.dark} />
+      <path d="M0 0 C5 -13 21 -17 34 -8 Q16 -6 0 0z" fill={color.light} />
+    </g>
   )
 }
 
-function Apple({ size, mood, arms, crown }) {
+function Stem({ d, width, color }) {
+  return <path d={d} stroke={color} strokeWidth={width} fill="none" strokeLinecap="round" />
+}
+
+// The outline of an apple with its middle at x, y and radius r.
+function appleShape(x, y, r) {
+  const at = (dx, dy) => `${x + dx * r} ${y + dy * r}`
+  return `M${at(0, -0.74)}
+    C${at(0.25, -1.02)} ${at(1.1, -1.02)} ${at(1.07, -0.12)}
+    C${at(1.04, 0.6)} ${at(0.6, 1)} ${at(0.3, 0.98)}
+    C${at(0.15, 0.97)} ${at(0.1, 0.9)} ${at(0, 0.9)}
+    C${at(-0.1, 0.9)} ${at(-0.15, 0.97)} ${at(-0.3, 0.98)}
+    C${at(-0.6, 1)} ${at(-1.04, 0.6)} ${at(-1.07, -0.12)}
+    C${at(-1.1, -1.02)} ${at(-0.25, -1.02)} ${at(0, -0.74)}z`
+}
+
+function Blossom({ x, y }) {
+  return (
+    <g className="pip-blossom" transform={`translate(${x} ${y}) scale(1.15)`}>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse key={a} cy="-7.5" rx="5.6" ry="7.5" fill="#f9c6d0" stroke="#eda5b5" strokeWidth="0.8" transform={`rotate(${a})`} />
+      ))}
+      <circle r="4" fill="#f2b93b" />
+    </g>
+  )
+}
+
+function Crown({ x, y }) {
+  return (
+    <g className="pip-crown" transform={`translate(${x} ${y}) rotate(-10)`} fill="#f2b93b">
+      <path d="M-20 0 L-23 -19 L-10 -10 L0 -25 L10 -10 L23 -19 L20 0 Q0 5 -20 0z" stroke="#f2b93b" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M-20 0 Q0 5 20 0 L20.7 -5 Q0 0 -20.7 -5z" fill="#d6962a" />
+      <circle cx="-23" cy="-20" r="3" />
+      <circle cy="-26" r="3.4" />
+      <circle cx="23" cy="-20" r="3" />
+    </g>
+  )
+}
+
+// Pip as an apple, standing on the ground line. Each stage adds one thing to the one before.
+function Apple({ size: r, ground, mood, twoLeaves, blossom, arms, crown }) {
+  const clip = useId()
   const cx = 100
-  const cy = 125
-  const r = size
+  const cy = ground - r * 0.95 - (arms ? 3 : 0)
+  const top = cy - r * 0.74
+  const shape = appleShape(cx, cy, r)
   return (
     <g>
       {arms && (
-        <g className="minion-arms" stroke={GREEN_DARK} strokeWidth="6" strokeLinecap="round" fill="none">
-          <path d={`M${cx - r + 4} ${cy + 4} q-18 -6 -22 -24`} />
-          <path d={`M${cx + r - 4} ${cy + 4} q18 -6 22 -24`} />
+        <>
+          <g fill="#3f8a34">
+            <ellipse cx={cx - r * 0.36} cy={ground - 1} rx="10" ry="5.5" />
+            <ellipse cx={cx + r * 0.36} cy={ground - 1} rx="10" ry="5.5" />
+          </g>
+          <g className="minion-arms">
+            <Stem d={`M${cx - r * 0.98} ${cy + 6} q-14 -3 -17 -18`} width={6.5} color={SKIN_SHADE} />
+            <Stem d={`M${cx + r * 0.98} ${cy + 6} q14 -3 17 -18`} width={6.5} color="#4e9a35" />
+          </g>
+        </>
+      )}
+      <Stem d={`M${cx} ${top + 3} q0 ${-r * 0.22} ${r * 0.1} ${-r * 0.4}`} width={5} color={WOOD} />
+      <clipPath id={clip}>
+        <path d={shape} />
+      </clipPath>
+      <path d={shape} fill={SKIN_SHADE} />
+      <g clipPath={`url(#${clip})`}>
+        <path d={appleShape(cx - r * 0.15, cy - r * 0.1, r * 1.02)} fill={SKIN} />
+        <ellipse
+          cx={cx - r * 0.6}
+          cy={cy - r * 0.5}
+          rx={r * 0.13}
+          ry={r * 0.24}
+          fill="#fff"
+          opacity="0.38"
+          transform={`rotate(28 ${cx - r * 0.6} ${cy - r * 0.5})`}
+        />
+      </g>
+      <Leaf x={cx + 1} y={top - r * 0.1} size={r / 42} turn={crown ? 4 : -12} />
+      {twoLeaves && (
+        <g transform={mirror(cx)}>
+          <Leaf x={cx} y={top - r * 0.1} size={r / 50} turn={-14} />
         </g>
       )}
-      {arms && (
-        <g fill={GREEN_DARK}>
-          <ellipse cx={cx - r * 0.4} cy={cy + r * 0.95} rx="9" ry="5" />
-          <ellipse cx={cx + r * 0.4} cy={cy + r * 0.95} rx="9" ry="5" />
-        </g>
-      )}
-      <path
-        d={`M${cx} ${cy - r * 0.8}
-           C${cx + r * 0.5} ${cy - r * 1.15} ${cx + r * 1.15} ${cy - r * 0.7} ${cx + r} ${cy + r * 0.1}
-           C${cx + r * 0.9} ${cy + r * 0.85} ${cx + r * 0.35} ${cy + r * 1.05} ${cx} ${cy + r * 0.85}
-           C${cx - r * 0.35} ${cy + r * 1.05} ${cx - r * 0.9} ${cy + r * 0.85} ${cx - r} ${cy + r * 0.1}
-           C${cx - r * 1.15} ${cy - r * 0.7} ${cx - r * 0.5} ${cy - r * 1.15} ${cx} ${cy - r * 0.8}z`}
-        fill={GREEN}
-        stroke={GREEN_DARK}
-        strokeWidth="2"
-      />
-      <ellipse cx={cx - r * 0.45} cy={cy - r * 0.35} rx={r * 0.16} ry={r * 0.28} fill="#fff" opacity="0.35" />
-      <path d={`M${cx} ${cy - r * 0.8} q2 -14 8 -20`} stroke="#6b4423" strokeWidth="4" fill="none" strokeLinecap="round" />
-      <Leaf x={cx + 4} y={cy - r * 0.8 - 10} size={r / 45} />
-      {crown && (
-        <g fill="#ffd54a" stroke="#e0a800" strokeWidth="1.5">
-          <path d={`M${cx - 18} ${cy - r * 0.8 - 2} l4 -18 l9 10 l5 -14 l5 14 l9 -10 l4 18z`} />
-        </g>
-      )}
-      <Face cx={cx} cy={cy} scale={r / 40} mood={mood} />
+      {blossom && <Blossom x={cx - 14} y={top - 3} />}
+      {crown && <Crown x={cx - 12} y={top - 5} />}
+      <Face cx={cx} cy={cy + r * 0.12} scale={r / 41} mood={mood} />
     </g>
   )
 }
 
-// A little flower for the garden bed.
-function Flower({ x, y, petal, size = 1 }) {
-  const r = 3 * size
-  return (
-    <g className="garden-flower">
-      {[0, 72, 144, 216, 288].map((a) => (
-        <circle key={a} cx={x + Math.cos((a * Math.PI) / 180) * r} cy={y + Math.sin((a * Math.PI) / 180) * r} r={r * 0.85} fill={petal} />
-      ))}
-      <circle cx={x} cy={y} r={r * 0.7} fill="#ffd54a" />
-    </g>
-  )
-}
-
-// The garden bed under Pip: a sunny glow, rich soil, fresh grass and a few colourful flowers.
+// The little mound of soil Pip grows on.
 function Soil() {
   return (
-    <g className="garden">
-      <Glow />
-      <ellipse cx="100" cy="185" rx="66" ry="12" fill="#6e4325" />
-      <ellipse cx="100" cy="181" rx="62" ry="9" fill="#9a6440" />
-      <ellipse cx="100" cy="177" rx="60" ry="6" fill="#7fd858" />
-      <g fill="#5cbf3a">
-        <path d="M46 178 l3 -10 l3 10z M58 176 l2 -8 l3 8z M140 176 l2 -9 l3 9z M152 178 l3 -10 l3 10z" />
-        <path d="M74 175 l2 -7 l2 7z M124 175 l2 -7 l2 7z" />
-      </g>
-      <g fill="#a6ec7c">
-        <path d="M51 178 l2 -7 l2 7z M146 177 l2 -7 l2 7z M66 176 l2 -6 l2 6z M132 176 l2 -6 l2 6z" />
-      </g>
-      <Flower x={52} y={170} petal="#ff8fb1" />
-      <Flower x={150} y={170} petal="#ffffff" />
-      <Flower x={138} y={178} petal="#c9a7ff" size={0.7} />
-      <Flower x={64} y={180} petal="#ffb36b" size={0.7} />
-      <ellipse cx="84" cy="188" rx="3" ry="1.6" fill="#c8b6a6" />
-      <ellipse cx="118" cy="189" rx="2.4" ry="1.3" fill="#c8b6a6" />
+    <g className="pip-soil">
+      <ellipse cx="100" cy="183" rx="62" ry="6" fill={INK} opacity="0.1" />
+      <path d="M44 182 C52 166 76 162 100 162 S148 166 156 182 Q100 189 44 182z" fill={SOIL} />
+      <path d="M52 174 C64 165 82 162 100 162 S136 165 148 174 Q100 168 52 174z" fill="#9b7152" />
     </g>
   )
 }
 
-// A soft sunny glow behind the youngest stages.
-function Glow() {
-  return (
-    <g className="garden-glow">
-      <circle cx="100" cy="140" r="62" fill="#fff4b8" opacity="0.5" />
-      <circle cx="100" cy="140" r="40" fill="#fff9d9" opacity="0.55" />
-    </g>
-  )
-}
-
-// A shiny golden seed with Pip's face.
-function Seed({ cy, mood }) {
+// A brown apple pip with Pip's face, half in the soil.
+function Seed({ cy, small, mood }) {
+  const clip = useId()
+  const shape = `M100 ${cy - 30} C112 ${cy - 18} 124 ${cy - 4} 124 ${cy + 8} A24 20 0 0 1 76 ${cy + 8} C76 ${cy - 4} 88 ${cy - 18} 100 ${cy - 30}z`
   return (
     <g className="pip-seed">
-      <ellipse cx="100" cy={cy} rx="21" ry="16.5" fill="#ffd166" stroke="#d99418" strokeWidth="2" />
-      <ellipse cx="100" cy={cy + 6} rx="17" ry="8" fill="#f6b93b" opacity="0.6" />
-      <ellipse cx="91" cy={cy - 8} rx="6" ry="3.2" fill="#fff" opacity="0.6" transform={`rotate(-20 91 ${cy - 8})`} />
-      <Face cx={100} cy={cy - 1} scale={0.55} mood={mood} />
+      {small && <ellipse cx="100" cy="184" rx="40" ry="6" fill={SOIL} />}
+      <clipPath id={clip}>
+        <path d={shape} />
+      </clipPath>
+      <path d={shape} fill="#a9683a" />
+      <g clipPath={`url(#${clip})`}>
+        <path d={shape} fill="#c98850" transform="translate(-5 -3)" />
+      </g>
+      <Face cx={100} cy={cy + 3} scale={0.72} mood={mood} />
+      {!small && <path d="M70 168 Q100 160 130 168 Q124 176 100 176 T70 168z" fill={SOIL} />}
     </g>
   )
 }
 
-function Twinkle({ x, y, size = 1, color = '#ffd54a' }) {
-  const k = size
-  return <path className="garden-twinkle" d={`M${x} ${y - 6 * k} l${1.6 * k} ${4.4 * k} l${4.4 * k} ${1.6 * k} l${-4.4 * k} ${1.6 * k} l${-1.6 * k} ${4.4 * k} l${-1.6 * k} ${-4.4 * k} l${-4.4 * k} ${-1.6 * k} l${4.4 * k} ${-1.6 * k}z`} fill={color} />
-}
+const seedY = (small) => (small ? 162 : 146)
+const groundY = (small) => (small ? 184 : 170)
 
 const STAGE_ART = {
-  seed: ({ mood }) => (
-    <g>
-      <Soil />
-      <path d="M100 148 q-1 -8 5 -12" stroke="#4caf50" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M105 136 q8 -6 14 0 q-7 6 -14 0z" fill="#8be04e" stroke="#4caf50" strokeWidth="1" />
-      <Seed cy={164} mood={mood || 'calm'} />
-      <Twinkle x={66} y={140} />
-      <Twinkle x={138} y={132} size={0.7} color="#ff8fb1" />
-      <Twinkle x={142} y={158} size={0.5} />
-    </g>
-  ),
-  sprout: ({ mood }) => (
-    <g>
-      <Soil />
-      <path d="M100 152 q-3 -20 2 -40" stroke="#4caf50" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M102 116 q16 -20 34 -10 q-14 18 -34 10z" fill="#8be04e" stroke="#4caf50" strokeWidth="1.5" />
-      <path d="M104 114 q14 -6 26 -6" stroke="#5cbf3a" strokeWidth="1.5" fill="none" />
-      <path d="M101 126 q-16 -16 -32 -8 q12 16 32 8z" fill="#a6ec7c" stroke="#4caf50" strokeWidth="1.5" />
-      <path d="M99 124 q-12 -5 -24 -5" stroke="#5cbf3a" strokeWidth="1.5" fill="none" />
-      <g className="garden-dew">
-        <path d="M126 104 q3 5 0 7 q-3 -2 0 -7z" fill="#9fdcff" stroke="#5aa9d6" strokeWidth="0.8" />
-        <circle cx="125.4" cy="108" r="0.8" fill="#fff" />
+  seed: ({ mood = 'calm', small }) => {
+    const y = seedY(small)
+    return (
+      <g>
+        <Stem d={`M100 ${y - 28} q0 -7 4 -12`} width={4} color={STALK} />
+        <Leaf x={103} y={y - 38} size={0.5} turn={-10} color={FRESH} />
+        <Seed cy={y} small={small} mood={mood} />
       </g>
-      <Seed cy={166} mood={mood} />
-      <Twinkle x={62} y={134} size={0.7} color="#ff8fb1" />
-      <Twinkle x={146} y={146} size={0.6} />
-    </g>
-  ),
-  sapling: ({ mood }) => (
-    <g>
-      <Soil />
-      <Apple size={24} mood={mood || 'happy'} />
-    </g>
-  ),
-  blossom: ({ mood }) => (
-    <g>
-      <Soil />
-      <Apple size={30} mood={mood || 'happy'} />
-      <g transform="translate(78 88)">
-        {[0, 72, 144, 216, 288].map((a) => (
-          <ellipse key={a} cx="0" cy="-7" rx="5" ry="7" fill="#ffc7d9" transform={`rotate(${a})`} />
-        ))}
-        <circle r="4" fill="#ffd54a" />
+    )
+  },
+  sprout: ({ mood, small }) => {
+    const y = seedY(small)
+    return (
+      <g>
+        <Stem d={`M100 ${y - 26} Q97 ${y - 42} 101 ${y - 56}`} width={5} color={STALK} />
+        <Leaf x={101} y={y - 52} size={1.15} turn={-14} color={FRESH} />
+        <g transform={mirror(101)}>
+          <Leaf x={101} y={y - 44} size={0.95} turn={-8} color={FRESH} />
+        </g>
+        <Seed cy={y} small={small} mood={mood} />
       </g>
-    </g>
-  ),
-  baby_apple: ({ mood }) => (
-    <g>
-      <Soil />
-      <Apple size={36} mood={mood || 'happy'} arms />
-    </g>
-  ),
-  minion: ({ mood }) => (
-    <g>
-      <Soil />
-      <Apple size={44} mood={mood || 'happy'} arms crown />
-      <g fill="#ffd54a" className="minion-sparkles">
-        <path d="M30 60 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" />
-        <path d="M165 50 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z" />
-        <path d="M170 120 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" />
-      </g>
-    </g>
-  ),
+    )
+  },
+  sapling: ({ mood, small }) => <Apple size={29} ground={groundY(small)} mood={mood} twoLeaves />,
+  blossom: ({ mood, small }) => <Apple size={36} ground={groundY(small)} mood={mood} blossom />,
+  baby_apple: ({ mood, small }) => <Apple size={43} ground={groundY(small)} mood={mood} arms />,
+  minion: ({ mood, small }) => <Apple size={50} ground={groundY(small)} mood={mood} arms crown />,
 }
 
 // A small glass of water Pip sips from during a water break.
@@ -285,12 +266,13 @@ function Steps() {
 // mood: Pip's face for the moment (see Face); an eye break always closes the eyes.
 export default function Minion({ stage = 'seed', animation = 'idle', activity = null, mood, size = 200, label }) {
   const Art = STAGE_ART[stage] || STAGE_ART.seed
+  const small = size <= SMALL_SIZE
   const acting = activity && animation === 'idle'
   const className = acting ? `act-${activity}` : animation
   return (
     <svg
       className={`minion minion--${className}`}
-      viewBox="0 0 200 200"
+      viewBox={small ? '22 38 156 156' : '0 0 200 200'}
       width={size}
       height={size}
       role="img"
@@ -298,7 +280,8 @@ export default function Minion({ stage = 'seed', animation = 'idle', activity = 
       data-stage={stage}
       data-animation={className}
     >
-      <Art mood={acting && activity === 'rest_eyes' ? 'rest' : mood} />
+      {!small && <Soil />}
+      <Art mood={acting && activity === 'rest_eyes' ? 'rest' : mood} small={small} />
       {acting && activity === 'water' && <Cup />}
       {acting && activity === 'walk' && <Steps />}
     </svg>
