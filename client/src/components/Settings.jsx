@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Backup from './Backup.jsx'
 import { DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationPermission } from '../lib/notifications.js'
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
@@ -9,7 +10,7 @@ const MAX_MIX = 4
 
 const reloadPage = () => window.location.reload()
 
-export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose, onLanguageChange = reloadPage }) {
+export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onRestored, onClose, onLanguageChange = reloadPage }) {
   const { profile, today } = dashboard
   // Settings change the main habit; the daily mix takes turns with it.
   const habit = dashboard.main_habit || dashboard.habit
@@ -244,6 +245,8 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </label>
         <p className="muted">{t("Saved on this device. Try the 🪑 Seated stretch habit if you'd rather stay in your chair.")}</p>
       </fieldset>
+
+      <Backup onRestored={onRestored} />
 
       {quietInvalid && <p className="hint">{t('Quiet hours need a start and an end, with the end after the start.')}</p>}
       {timeInvalid && !quietInvalid && <p className="hint">{t('Pick at least one workday, and working hours longer than the reminder interval.')}</p>}
