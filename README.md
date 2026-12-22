@@ -144,7 +144,7 @@ Without a client ID, the app still works with the regular 45/60/90-minute remind
 
 Open the app in development and scroll to **🧪 Test mode** at the bottom of the main screen:
 
-1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it.
+1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it. The app keeps pretending the next time you open it, until you press **Go back to real time** under the banner.
 2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).
 3. **Add 30 days of sample history** to see full weekly and monthly reports.
 4. **Reset today** clears today's breaks so Pip is a seed again.
@@ -176,13 +176,13 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # app and engine: 289 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # app and engine: 290 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
-| React + engine (Vitest + V8) | 289 | 99.9% | 96.4% |
+| React + engine (Vitest + V8) | 290 | 99.9% | 96.4% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 

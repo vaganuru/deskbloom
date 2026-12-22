@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isSimulated, setSimulatedTime } from '../lib/clock.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Dashboard from './Dashboard.jsx'
 import { catalog, dashboard, minion, report } from '../test/fixtures.js'
@@ -104,6 +105,22 @@ describe('Dashboard', () => {
       vi.setSystemTime(at(17, 40))
       fireEvent.focus(window)
       expect(localStorage.getItem('deskbloom-opened-at')).toBeNull()
+    })
+
+    it('makes a pretend clock obvious, and goes back to real time in one click', async () => {
+      vi.useRealTimers()
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.setSystemTime(at(17, 40))
+      setSimulatedTime(new Date(2026, 11, 10, 9, 0))
+      api.dashboard.mockResolvedValue(dashboard())
+      show()
+      expect(screen.getByText(/This is not the real time/)).toHaveTextContent('9 Dec')
+      fireEvent.click(screen.getByText('⏰ Snooze'))
+      fireEvent.click(screen.getByText('Go back to real time'))
+      await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM'))
+      expect(isSimulated()).toBe(false)
+      expect(screen.queryByText(/This is not the real time/)).not.toBeInTheDocument()
+      expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
     })
 
     it('waits for the first look when the window starts hidden', () => {
