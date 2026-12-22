@@ -36,6 +36,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 | 🔔 **Remind me on my next workday** | After "Not today", Pip offers a browser notification at the first break of your next workday (Friday → Monday). |
 | 📊 **Well-being reports** | **Today / This week / This month**: healthy breaks, minutes for yourself, fully grown days, consistency, active minutes (stretch + walk), estimated steps, glasses of water, eye breaks, mindful pauses, reflections, a breaks-per-day chart, and the change from the previous period. Pip only ever points out what went well. |
 | 🗓️ **Made for workdays** | You set your working days and hours first. One habit per day: a habit stays for the day you pick it, and you can change it in Settings from the next day on (your breaks so far still count). |
+| 💾 **Backup file** | Settings → Backup saves everything (progress, habits, notes and settings) to one file, and restores it after the browser's data is cleared or on another computer. A new device can restore from the first welcome screen. The file is checked before anything is replaced, and it is never sent anywhere. |
 | 📝 **Reflection note** | Optional: write down why you skipped, so you can see what gets in your way. |
 | ⏱️ **Task timer + music** | Clear instructions (step by step for stretching), a countdown timer for your chosen duration, and optional calm music. |
 | 🎵 **Generated sounds** | All music and sounds are made live with the **Web Audio API**: no audio files and no licence questions. |

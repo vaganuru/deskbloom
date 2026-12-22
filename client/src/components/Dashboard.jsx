@@ -39,7 +39,7 @@ const savedFocus = () => savedUntil(FOCUS_KEY)
 const focusLabel = (m) => (m < 60 ? t('{n} min', { n: m }) : plural(m / 60, '{n} hour', '{n} hours'))
 const clock = (d) => d.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
 
-export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
+export default function Dashboard({ dashboard, catalog, onChange, onReset, onRestored }) {
   // testMode comes from the engine: true in development and tester builds, off in release builds.
   const { profile, habit, minion, today, history } = dashboard
   const [view, setView] = useState('home')
@@ -306,6 +306,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset }) {
           if (r) onChange(r)
         }}
         onReset={onReset}
+        onRestored={onRestored}
       />
     )
   }
