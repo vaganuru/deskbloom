@@ -56,6 +56,19 @@ describe('Minion', () => {
     expect(container.querySelector('.minion-cup')).toBeNull()
   })
 
+  it.each(['seed', 'sprout', 'sapling', 'blossom', 'baby_apple', 'minion'])('leaves out the soil when the %s is small', (stage) => {
+    const { container, rerender } = render(<Minion stage={stage} size={220} />)
+    expect(container.querySelector('.pip-soil')).not.toBeNull()
+    rerender(<Minion stage={stage} size={110} />)
+    expect(container.querySelector('.pip-soil')).toBeNull()
+  })
+
+  it('gives every Pip on the page its own shading', () => {
+    const { container } = render(<><Minion stage="minion" /><Minion stage="seed" /></>)
+    const ids = [...container.querySelectorAll('clipPath')].map((c) => c.id)
+    expect(new Set(ids).size).toBe(2)
+  })
+
   it('falls back to the seed for an unknown stage', () => {
     render(<Minion stage="unknown" label="custom" />)
     expect(screen.getByRole('img', { name: 'custom' })).toBeInTheDocument()
