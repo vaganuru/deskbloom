@@ -62,6 +62,12 @@ function FullApp() {
     setDashboard(null)
   }
 
+  // Everything changed at once, maybe the language too: start again from the saved data.
+  async function restored() {
+    await load()
+    announceChange()
+  }
+
   return (
     <div className="app">
       <h1 className="brand">
@@ -80,12 +86,12 @@ function FullApp() {
           <button className="btn" onClick={load}>{t('Try again')}</button>
         </div>
       )}
-      {!loading && catalog && !dashboard && <Onboarding catalog={catalog} onFinish={finishOnboarding} error={error} />}
+      {!loading && catalog && !dashboard && <Onboarding catalog={catalog} onFinish={finishOnboarding} onRestored={restored} error={error} />}
       {!loading && catalog && dashboard && (
         <Dashboard dashboard={dashboard} catalog={catalog} onChange={(d) => {
             setDashboard((prev) => ({ ...prev, ...d }))
             announceChange()
-          }} onReset={reset} />
+          }} onReset={reset} onRestored={restored} />
       )}
     </div>
   )
