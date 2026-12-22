@@ -94,6 +94,26 @@ The React app can still be built into `public/` and served by Rails as a plain w
 
 The browser sends its time zone in `X-Time-Zone`, so "today" always matches the user's own day. In test mode it also sends `X-Test-Time`, the simulated time.
 
+### Team orchards (server part; the app does not use it yet)
+
+A team's breaks grow one shared tree a week. The server only ever gets one number a week from each device, sent with a random code.
+
+| Method | Path | Header | Purpose |
+|---|---|---|---|
+| GET | `/orchard/invite?invite_code=` | | The team's name, before joining |
+| POST | `/orchard/join` | | Join with an `invite_code`, returns the device's `member_code` once |
+| GET | `/orchard` | `X-Orchard-Code` | The team's trees, milestones and the weeks still open |
+| PUT | `/orchard/weekly_number` | `X-Orchard-Code` | Send `week_start` (a Monday) and `breaks` (0 to 20) |
+| DELETE | `/orchard/membership` | `X-Orchard-Code` | Leave, which also deletes a number not yet counted |
+| GET | `/orchard/company` | `X-Company-Key` | Teams, invite codes and the company's rounded total |
+| POST | `/orchard/company/teams` | `X-Company-Key` | Add a team (`name`, `time_zone`) |
+
+- **Privacy rules** are in `app/services/orchard_rules.rb`: at least 5 sharers, 20 breaks a person and totals rounded to 25. Totals under 25 are not shown.
+- **Closing a week:** each Monday at 10:00 in the team's time zone, `CloseOrchardWeeks` saves the tree and the rounded total, then deletes the weekly numbers. It runs when someone opens the orchard. On a hosted server, also schedule `bin/rails orchard:close_weeks` every 15 minutes, so numbers are deleted even if nobody does.
+- **Add a company:** `bin/rails 'orchard:add_company[Example Ltd]'` prints its private key once.
+- **Hosting only orchards:** set `ORCHARD_ONLY=1` to turn the habit API off.
+- **Logs and backups:** orchard requests are left out of the Rails logs. A web server or proxy in front needs the same setting, and backups must leave out the `weekly_numbers` table.
+
 ### Growth rules (`app/services/minion_growth.rb`)
 
 The daily goal is the number of reminders in your working day (for example 09:00 to 17:00 every 60 minutes is 7 breaks). Pip starts each day as a seed, the last break of the day always makes Pip a **Crowned Apple**, and the breaks in between are spread over the four middle stages.
@@ -175,13 +195,13 @@ Good to know:
 ## Tests and coverage
 
 ```bash
-bundle exec rspec                 # backend: 139 examples, coverage report in coverage/index.html
+bundle exec rspec                 # backend: 170 examples, coverage report in coverage/index.html
 cd client && npm run coverage     # app and engine: 280 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
-| Rails (RSpec + SimpleCov) | 139 | 99.6% | 98.9% |
+| Rails (RSpec + SimpleCov) | 170 | 99.7% | 98.5% |
 | React + engine (Vitest + V8) | 280 | 99.9% | 96.4% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.

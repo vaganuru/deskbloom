@@ -8,6 +8,9 @@ default: &default
   adapter: sqlite3
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
+  # Overwrite deleted rows, so deleted weekly numbers can't be recovered from the file.
+  pragmas:
+    secure_delete: true
 
 development:
   <<: *default
