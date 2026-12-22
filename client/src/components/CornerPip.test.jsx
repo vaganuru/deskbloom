@@ -6,6 +6,7 @@ vi.mock('../lib/api.js', () => ({ api: { dashboard: vi.fn() }, getToken: vi.fn((
 vi.mock('../lib/audio.js', () => ({ playChime: vi.fn() }))
 vi.mock('../lib/notifications.js', () => ({ scheduleAt: vi.fn(() => vi.fn()), showNotification: vi.fn() }))
 
+import { announceChange } from '../lib/desktop.js'
 import { api, getToken } from '../lib/api.js'
 import { playChime } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
@@ -78,6 +79,32 @@ describe('CornerPip', () => {
     render(<CornerPip />)
     await waitFor(() => expect(scheduleAt).toHaveBeenCalledTimes(1))
     expect(scheduleAt.mock.calls[0][0]).toEqual(new Date(2026, 11, 9, 18, 40))
+  })
+
+  it('sends the system reminder at the end of a snooze', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date(2026, 11, 9, 10, 5))
+    const ends = new Date(2026, 11, 9, 10, 20)
+    localStorage.setItem('mindful-minion-snooze-until', ends.toISOString())
+    api.dashboard.mockResolvedValue(dashboard())
+    render(<CornerPip />)
+    await waitFor(() => expect(scheduleAt.mock.calls.map(([when]) => when)).toContainEqual(ends))
+  })
+
+  it('keeps waving until the reminder is answered', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date(2026, 11, 9, 9, 30))
+    api.dashboard.mockResolvedValue(dashboard())
+    render(<CornerPip />)
+    await waitFor(() => expect(scheduleAt).toHaveBeenCalled())
+    vi.setSystemTime(scheduleAt.mock.calls[0][0])
+    await act(async () => scheduleAt.mock.calls[0][1]())
+    announceChange() // the main window showed the same reminder
+    await waitFor(() => expect(api.dashboard).toHaveBeenCalledTimes(3))
+    expect(screen.getByRole('status')).toHaveTextContent("It's time to drink water!")
+    api.dashboard.mockResolvedValue(dashboard({ today: { ...dashboard().today, done_count: 1 } }))
+    announceChange()
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   })
 
   it('has no reminders on a finished day', async () => {

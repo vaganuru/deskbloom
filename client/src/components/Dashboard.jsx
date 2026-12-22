@@ -18,25 +18,23 @@ import { dayLabel, nextWorkdayAt } from '../lib/time.js'
 import { isSimulated, now, useRealTime as stopPretending } from '../lib/clock.js'
 import { noteOpened, openedAt } from '../lib/opened.js'
 import TestPanel, { describeTime } from './TestPanel.jsx'
-import { describeReminders, reminderSchedule } from '../lib/reminders.js'
-import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
+import { FOCUS_KEY, SNOOZE_KEY, savedUntil, snoozeDue } from '../lib/pauses.js'
+import { describeReminders, reminderSchedule, scheduleReminders } from '../lib/reminders.js'
+import { calendarAvailable, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 import { getLanguage, plural, t } from '../lib/i18n.js'
-import { desktop } from '../lib/desktop.js'
+import { announceChange, desktop } from '../lib/desktop.js'
 
 const ANIMATION_MS = 2400
 const BUBBLE_MS = 3500
-const SNOOZE_KEY = 'mindful-minion-snooze-until'
-const FOCUS_KEY = 'deskbloom-focus-until'
 export const FOCUS_MINUTES = [30, 60, 120]
 
 // A snooze or a focus pause survives a page reload, as long as it is still ahead.
-function savedUntil(key) {
-  const saved = localStorage.getItem(key)
-  const until = saved ? new Date(saved) : null
+function stillAhead(key) {
+  const until = savedUntil(key)
   return until && until > now() ? until : null
 }
-const savedSnooze = () => savedUntil(SNOOZE_KEY)
-const savedFocus = () => savedUntil(FOCUS_KEY)
+const savedSnooze = () => stillAhead(SNOOZE_KEY)
+const savedFocus = () => stillAhead(FOCUS_KEY)
 const focusLabel = (m) => (m < 60 ? t('{n} min', { n: m }) : plural(m / 60, '{n} hour', '{n} hours'))
 const clock = (d) => d.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
 
@@ -73,6 +71,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
     if (until) localStorage.setItem(SNOOZE_KEY, until.toISOString())
     else localStorage.removeItem(SNOOZE_KEY)
     setSnoozeUntilState(until)
+    announceChange()
   }
 
   // Focus mode: no reminders for a while (a meeting, deep work). Breaks can still be taken.
@@ -80,6 +79,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
     if (until) localStorage.setItem(FOCUS_KEY, until.toISOString())
     else localStorage.removeItem(FOCUS_KEY)
     setFocusUntilState(until)
+    announceChange()
     setFocusPicker(false)
   }
 
@@ -95,6 +95,16 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
     },
     [],
   )
+
+  // A new day started while the app was open: yesterday's messages go away.
+  const shownDate = useRef(today.date)
+  useEffect(() => {
+    if (shownDate.current === today.date) return
+    shownDate.current = today.date
+    setNudge(null)
+    setSkipCheckIn(null)
+    setCelebrate(false)
+  }, [today.date])
 
   // Pip does the break with you while the timer runs. For deep breathing, Pip counts the breaths.
   const activity = doingBreak ? habit.kind : null
@@ -151,7 +161,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
   }, [habit.remind_at])
 
   // Optional: also remind after meetings, using Google Calendar (read in the browser only).
-  const afterMeetings = profile.remind_after_meetings
+  const afterMeetings = profile.remind_after_meetings && calendarAvailable()
   useEffect(() => {
     if (!afterMeetings || !calendarConnected) {
       setMeetings([])
@@ -195,18 +205,11 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
     : []
   const scheduleKey = schedule.map((d) => d.getTime()).join(',')
   useEffect(() => {
-    const cancels = schedule.map((when) =>
-      scheduleAt(
-        when,
-        () => {
-          remind()
-          // The next break just opened: refresh so "I did it" unlocks.
-          if (nextBreakAt && when.getTime() === nextBreakAt.getTime()) api.dashboard().then(onChange, () => {})
-        },
-        now().getTime(),
-      ),
-    )
-    return () => cancels.forEach((cancel) => cancel())
+    return scheduleReminders(schedule, (when) => {
+      remind()
+      // The next break just opened: refresh so "I did it" unlocks.
+      if (nextBreakAt && when.getTime() === nextBreakAt.getTime()) api.dashboard().then(onChange, () => {})
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduleKey])
 
@@ -218,7 +221,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
       return undefined
     }
     return scheduleAt(
-      snoozeUntil,
+      snoozeDue(snoozeUntil, focusUntil),
       () => {
         setSnoozeUntil(null)
         remind()
@@ -226,7 +229,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
       now().getTime(),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snoozeUntil, dayOpen])
+  }, [snoozeUntil, focusUntil, dayOpen])
 
   // When focus mode ends, the regular reminders come back.
   useEffect(() => {
@@ -388,7 +391,7 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
           <p className="muted reminders" role="note">
             <BellIcon />
             <span>
-              {t('Reminders {when}', { when: describeReminders(profile) })}
+              {t('Reminders {when}', { when: describeReminders({ ...profile, remind_after_meetings: afterMeetings }) })}
               {' · '}
               {focusUntil
                 ? t('focus mode until {time}, reminders paused', { time: clock(focusUntil) })
@@ -423,14 +426,8 @@ export default function Dashboard({ dashboard, catalog, onChange, onReset, onRes
       )}
       {afterMeetings && !calendarConnected && (
         <div className="card calendar-prompt">
-          {calendarConfigured() ? (
-            <>
-              <span>{t('Connect Google Calendar so I can also remind you after your meetings.')}</span>
-              <button className="btn btn--primary" onClick={handleConnectCalendar}><CalendarIcon />{t('Connect Google Calendar')}</button>
-            </>
-          ) : (
-            <span className="muted">{t("Google Calendar isn't set up for this app yet, so I'll stick to your regular reminders.")}</span>
-          )}
+          <span>{t('Connect Google Calendar so I can also remind you after your meetings.')}</span>
+          <button className="btn btn--primary" onClick={handleConnectCalendar}><CalendarIcon />{t('Connect Google Calendar')}</button>
         </div>
       )}
       {afterMeetings && calendarConnected && (

@@ -14,7 +14,7 @@ vi.mock('../lib/audio.js', () => ({
   playGrow: vi.fn(), playBoop: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), playChime: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
 vi.mock('../lib/googleCalendar.js', () => ({
-  calendarConfigured: vi.fn(() => true),
+  calendarAvailable: vi.fn(() => true),
   connectCalendar: vi.fn(),
   fetchTodaysMeetings: vi.fn(),
   savedToken: vi.fn(() => null),
@@ -29,7 +29,7 @@ vi.mock('../lib/notifications.js', () => ({
 import { api } from '../lib/api.js'
 import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
-import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
+import { calendarAvailable, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 function setup(data = dashboard()) {
   const onChange = vi.fn()
@@ -49,7 +49,9 @@ beforeEach(() => {
   localStorage.removeItem('mindful-minion-snooze-until')
   scheduleAt.mockImplementation(() => vi.fn())
   savedToken.mockReturnValue(null)
-  calendarConfigured.mockReturnValue(true)
+  calendarAvailable.mockReturnValue(true)
+  // Not the first look after working hours, whatever the time is when the tests run.
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false)
 })
 
 describe('Dashboard', () => {
@@ -555,10 +557,11 @@ describe('Dashboard', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
     })
 
-    it('explains when Google Calendar is not set up', () => {
-      calendarConfigured.mockReturnValue(false)
+    it('says nothing about meetings where Google Calendar cannot work', () => {
+      calendarAvailable.mockReturnValue(false)
       setup(withProfile({ remind_after_meetings: true }))
-      expect(screen.getByText(/isn't set up for this app yet/)).toBeInTheDocument()
+      expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
+      expect(screen.getByRole('note')).not.toHaveTextContent('after meetings')
     })
   })
 

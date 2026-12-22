@@ -648,3 +648,56 @@ describe('saved data', () => {
     expect(spy).not.toHaveBeenCalled()
   })
 })
+
+describe('fully grown days', () => {
+  const fullDay = (day) => {
+    for (let hour = 10; hour < 17; hour++) {
+      at(`2026-12-${day}T${hour}:00:00`)
+      call('POST', '/check_ins', { status: 'done' })
+    }
+  }
+
+  it('stay when the interval changes later', () => {
+    at('2026-12-08T09:00:00')
+    setup()
+    fullDay('08')
+    at('2026-12-09T09:00:00')
+    const after = call('PATCH', '/profile', { profile: { reminder_interval_minutes: 45 } })
+    expect(after.today.goal).toBe(10)
+    expect(after.orchard.total).toBe(1)
+    expect(after.history.days_done).toBe(1)
+    expect(call('GET', '/report?period=week').totals.full_days).toBe(1)
+  })
+
+  it('count once, even when a new interval asks for more breaks the same day', () => {
+    at('2026-12-08T09:00:00')
+    setup()
+    fullDay('08')
+    call('PATCH', '/profile', { profile: { reminder_interval_minutes: 45 } })
+    for (const hour of [18, 19, 20]) {
+      at(`2026-12-08T${hour}:00:00`)
+      call('POST', '/check_ins', { status: 'done' })
+    }
+    const { habit, minion, orchard } = call('GET', '/profile')
+    expect(minion.max).toBe(true)
+    expect(habit.minions_grown).toBe(1)
+    expect(orchard.total).toBe(1)
+  })
+})
+
+describe('corner cases of the clock', () => {
+  it('does not lock the next break when the clock was set back', () => {
+    at('2026-12-08T16:00:00')
+    setup()
+    call('POST', '/check_ins', { status: 'done' })
+    at('2026-12-08T10:00:00')
+    expect(call('GET', '/profile').today.next_break_at).toBeNull()
+  })
+
+  it('sets a reminder a week ahead for someone with one workday', () => {
+    at('2026-12-08T09:00:00')
+    setup({ profile: { workdays: [2] } })
+    const at10 = new Date('2026-12-15T10:00:00').toISOString()
+    expect(call('POST', '/habit/reminder', { remind_at: at10 }).habit.remind_at).toBe(at10)
+  })
+})

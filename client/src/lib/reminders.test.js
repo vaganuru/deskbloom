@@ -1,4 +1,4 @@
-import { describeReminders, reminderSchedule, reminderSlots } from './reminders.js'
+import { describeReminders, reminderSchedule, reminderSlots, scheduleReminders } from './reminders.js'
 import { dashboard } from '../test/fixtures.js'
 
 const base = dashboard().profile
@@ -57,6 +57,23 @@ describe('reminderSchedule outside working hours', () => {
     expect(hhmm(reminderSchedule(p, wed(17, 40), [], null, wed(17, 40)))).toEqual(['18:25'])
     expect(reminderSchedule(p, wed(18, 25), [], null, wed(17, 40))).toEqual([])
     expect(reminderSchedule(p, wed(17, 40), [], null, new Date(2026, 11, 8, 17, 40))).toEqual([])
+  })
+
+  it('keeps quiet hours quiet after an "I did it" and after meetings', () => {
+    const quiet = { ...p, quiet_start: '12:30', quiet_end: '13:30', reminder_slots: ['14:00'], remind_after_meetings: true }
+    expect(hhmm(reminderSchedule(quiet, wed(12, 0), [{ end: wed(13, 0) }], wed(12, 45)))).toEqual(['14:00'])
+  })
+
+  it('leaves out reminders the computer slept through', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(wed(9, 30))
+    const remind = vi.fn()
+    const cancel = scheduleReminders([wed(10, 0), wed(11, 0), wed(14, 0)], remind)
+    vi.setSystemTime(wed(13, 59))
+    vi.advanceTimersByTime(90_000)
+    expect(remind.mock.calls).toEqual([[wed(14, 0)]])
+    cancel()
+    vi.useRealTimers()
   })
 
   it('respects quiet hours, midnight and days off', () => {

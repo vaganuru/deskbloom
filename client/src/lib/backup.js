@@ -2,10 +2,8 @@
 import { createBackup, readBackup, restoreData } from '../engine/backup.js'
 import { isoDate } from '../engine/dates.js'
 import { getLanguage, setLanguage } from './i18n.js'
+import { forgetPauses } from './pauses.js'
 import { loadPrefs, savePrefs } from './prefs.js'
-
-// A snooze or focus pause belongs to the moment, not to the restored progress.
-const PAUSES = ['mindful-minion-snooze-until', 'deskbloom-focus-until']
 
 // Downloads the backup (the desktop app asks where to put it) and returns the file's name.
 export function downloadBackup() {
@@ -26,7 +24,8 @@ export const openBackup = async (file) => readBackup(await file.text())
 
 export function restoreBackup({ data, prefs, language }) {
   restoreData(data)
-  PAUSES.forEach((key) => localStorage.removeItem(key))
+  // A snooze or focus pause belongs to the moment, not to the restored progress.
+  forgetPauses()
   savePrefs({ largeText: Boolean(prefs.largeText), calmMotion: Boolean(prefs.calmMotion) })
   if (language) setLanguage(language)
 }

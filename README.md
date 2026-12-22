@@ -16,7 +16,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 |---|---|
 | 🌱 **A new Pip every day** | Each workday Pip starts as a seed and grows through 6 stages: Apple Seed → Sprout → Sapling → Blossom → Baby Green Apple → **Crowned Apple**. Every "I did it" is one step; the last break of the day makes Pip fully grown. Original SVG character with CSS animations. |
 | ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Use DeskBloom after hours and the reminders follow you: the next one comes one interval after you open the app (if you had no break yet that day) or after your **I did it**. Leave one unanswered and the evening stays quiet. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
-| 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, on the device only: meetings and the Google token never leave it). |
+| 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, on the device only: meetings and the Google token never leave it). Web version only, and shown only when a Google client ID is set. |
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown day. |
 | 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on the speaker button mutes them all. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (the card shows "Snoozed until …", other reminders wait, and the reminder comes back after your snooze time; it survives a page reload and can be cancelled) · **Not today** (Pip gives you a hug and rests until your next workday). |
@@ -43,7 +43,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 | 📅 **Your week** | A 7-day strip: fully grown days, days with some breaks, rest days. No streaks and no guilt. |
 | 🌬️ **Five screen-friendly habits** | Drink water, Stretch (step by step), Short walk, Rest your eyes, and **Deep breathing** (a 1-minute calming breath for long screen days, counted under "mind" in the reports). |
 | ⚙️ **Settings** | Habit cards with tick boxes, duration, working hours and days, reminder interval, after-meetings, snooze, music, sounds, notifications, or start over. |
-| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, shorten the wait between breaks to 1, 2 or 5 minutes, add 30 days of sample history for the reports, or reset today. On in development and in tester builds (`vite build --mode tester`, which sets `VITE_TEST_MODE=1`); off in a plain `npm run build`. |
+| 🧪 **Test mode** | Try any day and time without waiting: pretend it is another date and time, jump +1 hour, to the next workday or to a day off, shorten the wait between breaks to 1, 2 or 5 minutes, add 30 days of sample history for the reports, or reset today. On in development and in tester builds (`vite build --mode tester`, which sets `VITE_TEST_MODE=1`); off for everyone else, in the web build and the desktop installers. A pretend clock left behind by a tester build is removed at the first start. |
 | 🔒 **No account needed** | Onboarding creates an anonymous profile on the device. No email, no password, no server. |
 | ♿ **Accessible** | ARIA roles and labels, keyboard-friendly buttons, and `prefers-reduced-motion` support. |
 
@@ -157,13 +157,13 @@ bin/rails server                      # open http://localhost:3000
 3. Create an **OAuth client ID** of type *Web application*, with authorised JavaScript origins `http://localhost:5173` and `http://localhost:3000`.
 4. Copy `client/.env.example` to `client/.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then rebuild (`npm run build`) or restart `npm run dev`.
 
-Without a client ID, the app still works with the regular 45/60/90-minute reminders.
+Without a client ID, and in the desktop app (Google's sign-in only accepts web pages), the option is hidden and the regular 45/60/90-minute reminders are used.
 
 **Demo data:** `bin/rails db:seed` creates a profile (every day is a workday) whose Pip is one break away from fully grown, plus five full days of history for the reports.
 
 ## Testing different days (test mode)
 
-Open the app in development and scroll to **Test mode** at the bottom of the main screen:
+Open the app in development (or start the desktop app with `npm run start:tester` in `desktop/`) and scroll to **Test mode** at the bottom of the main screen:
 
 1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it. The app keeps pretending the next time you open it, until you press **Go back to real time** under the banner.
 2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).
@@ -189,7 +189,7 @@ To let testers open the web version in their own browser, run it on your compute
 Good to know:
 
 - Each run gives a **new link**. For a permanent address, use a named Cloudflare Tunnel with your own domain.
-- **Test mode stays on** by default so testers can jump between days. Add `-NoTestMode` to hide it.
+- **Test mode is off.** Add `-TestMode` when testers should be able to jump between days.
 - Testers' data stays in their own browser; nothing is stored on your computer.
 - The link is https, so browser notifications work for testers too.
 
@@ -197,19 +197,19 @@ Good to know:
 
 ```bash
 bundle exec rspec                 # backend: 170 examples, coverage report in coverage/index.html
-cd client && npm run coverage     # app and engine: 290 tests, coverage report in client/coverage/index.html
+cd client && npm run coverage     # app and engine: 339 tests, coverage report in client/coverage/index.html
 ```
 
 | Suite | Tests | Line coverage | Branch coverage |
 |---|---|---|---|
 | Rails (RSpec + SimpleCov) | 170 | 99.7% | 98.5% |
-| React + engine (Vitest + V8) | 290 | 99.9% | 96.4% |
+| React + engine (Vitest + V8) | 339 | 99.6% | 96.7% |
 
 CI fails if backend line coverage drops below 95%, or frontend line coverage below 85%.
 
 ## Desktop app (Windows, Mac and Ubuntu)
 
-**Download:** [DeskBloom 1.2.1 tester build](https://github.com/vaganuru/deskbloom/releases/tag/v1.2.1) (works offline): Windows installer, Mac .dmg (Apple chip `arm64`, Intel `x64`), Ubuntu .deb and AppImage.
+**Download:** [DeskBloom 1.3.0](https://github.com/vaganuru/deskbloom/releases/tag/v1.3.0) (works offline): Windows installer, Mac .dmg (Apple chip `arm64`, Intel `x64`), Ubuntu .deb and AppImage.
 
 The `desktop/` folder is a small Electron app. It carries the DeskBloom app inside (built from `client/` into `desktop/web/`) and serves it from `app://deskbloom/`, so it needs **no server and no internet**: each person's data stays on their own computer. Two windows show the app:
 
@@ -229,15 +229,15 @@ npm run dist:linux             # Ubuntu: AppImage and .deb (build this on Linux)
 npm run dist:mac               # Mac: dist/DeskBloom-<version>-arm64.dmg and -x64.dmg (build this on a Mac)
 ```
 
-The desktop builds are tester builds, with test mode on (`client/.env.tester`).
+The installers have no test mode. To try other days on the desktop, run `npm run start:tester`.
 
-### Share with testers
+### Share the installers
 
 1. Build the installers: `npm run dist:win` on Windows, or on GitHub: Actions → CI → **Run workflow**. The installers are under the run's **Artifacts**.
-2. Send testers the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Mac: open the .dmg, drag DeskBloom to Applications, then Open Anyway once (see below). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
+2. Send people the installer. Windows: "More info" → "Run anyway" (the app isn't code-signed). Mac: open the .dmg, drag DeskBloom to Applications, then Open Anyway once (see below). Ubuntu: `sudo apt install ./deskbloom_<version>_amd64.deb`, or make the AppImage executable and run it.
 3. That's all: no server to keep running and no link that can change.
 
-To publish a download link, make a GitHub release with a new tag such as `v1.2.2` (bump `desktop/package.json` first). CI then builds the installers and adds them to the release.
+To publish a download link, make a GitHub release with a new tag such as `v1.3.1` (bump `desktop/package.json` first). CI then builds the installers and adds them to the release.
 - **Installers from CI:** every push builds the Windows installer, the Mac .dmg files and the Ubuntu AppImage and .deb, under "Artifacts" in the GitHub Actions run.
 - **Not code-signed yet:** Windows shows a SmartScreen warning ("More info" → "Run anyway"). Signing needs a code-signing certificate.
 - **Mac, first start:** the Mac app is not signed by Apple, so macOS says it can't check DeskBloom. Drag DeskBloom to Applications, open it once, then System Settings → Privacy & Security → **Open Anyway**. If macOS says the app is "damaged", run `xattr -cr /Applications/DeskBloom.app` in Terminal. Removing the warning needs an Apple Developer account for signing and notarization.

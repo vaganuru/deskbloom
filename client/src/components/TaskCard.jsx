@@ -32,7 +32,7 @@ function Instructions({ habit }) {
 // One break per reminder: each "I did it" grows today's minion until it is fully grown.
 // After a break, "I did it" stays visible but locked until the next break opens.
 export default function TaskCard({ habit, rotation = [], today, musicEnabled, onDone, onSnooze, onSkip, busy, snoozedUntil = null, onCancelSnooze, onTimerChange }) {
-  const [secondsLeft, setSecondsLeft] = useState(null)
+  const [timerEnds, setTimerEnds] = useState(null)
   const [musicOn, setMusicOn] = useState(false)
   const [, setTick] = useState(0)
   const stopMusic = useRef(null)
@@ -48,11 +48,13 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
     return () => clearTimeout(id)
   })
 
+  // Counted from the end time, so the timer stays right when the browser slows a hidden tab.
+  const secondsLeft = timerEnds === null ? null : Math.max(0, Math.ceil((timerEnds - Date.now()) / 1000))
   useEffect(() => {
     if (secondsLeft === null || secondsLeft <= 0) return undefined
-    const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
+    const id = setTimeout(() => setTick((t) => t + 1), 1000)
     return () => clearTimeout(id)
-  }, [secondsLeft])
+  })
 
   useEffect(() => () => stopMusic.current?.(), [])
 
@@ -73,12 +75,13 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
     }
   }
 
-  function done() {
+  // An answer ends the break: the music and the timer stop with it.
+  function answer(action) {
     stopMusic.current?.()
     stopMusic.current = null
     setMusicOn(false)
-    setSecondsLeft(null)
-    onDone()
+    setTimerEnds(null)
+    action()
   }
 
   const running = secondsLeft !== null
@@ -123,7 +126,7 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
           <Instructions habit={habit} />
           <div className="row">
             {!running && (
-              <button className="btn" onClick={() => setSecondsLeft(habit.duration_minutes * 60)}>
+              <button className="btn" onClick={() => setTimerEnds(Date.now() + habit.duration_minutes * 60_000)}>
                 <PlayIcon />
                 {t('Start {n}-min timer', { n: habit.duration_minutes })}
               </button>
@@ -156,12 +159,12 @@ export default function TaskCard({ habit, rotation = [], today, musicEnabled, on
           )}
 
           <div className="task__actions">
-            <button className="btn btn--primary btn--big" onClick={done} disabled={busy || locked}><CheckIcon />{t('I did it')}</button>
+            <button className="btn btn--primary btn--big" onClick={() => answer(onDone)} disabled={busy || locked}><CheckIcon />{t('I did it')}</button>
             <button className="btn" onClick={onSnooze} disabled={busy || locked || Boolean(snoozedUntil)}>
               <ClockIcon />
               {snoozedUntil ? t('Snoozed until {time}', { time: clockTime(snoozedUntil) }) : t('Snooze')}
             </button>
-            <button className="btn" onClick={onSkip} disabled={busy}>{t('Not today')}</button>
+            <button className="btn" onClick={() => answer(onSkip)} disabled={busy}>{t('Not today')}</button>
           </div>
         </>
       )}

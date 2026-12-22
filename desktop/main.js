@@ -294,7 +294,7 @@ app.whenReady().then(() => {
     showMain()
     // Again once the page is ready and the installer has closed.
     mainWindow.webContents.once('did-finish-load', bringMainToFront)
-    setTimeout(bringMainToFront, 2500)
+    setTimeout(() => mainWindow.isVisible() && bringMainToFront(), 2500)
   }
   // The first time, say where Pip lives; a small window in a corner is easy to miss.
   if (!settings.toldWherePipIs && Notification.isSupported()) {

@@ -1,7 +1,20 @@
 import { t } from './i18n.js'
 import { atTime } from './time.js'
+import { now as clockNow } from './clock.js'
+import { scheduleAt } from './notifications.js'
 
 export const REMINDER_INTERVALS = [45, 60, 90]
+
+// A reminder that comes this late (the computer was asleep) is left out: the next one is on its way.
+const STALE_MS = 10 * 60_000
+
+// Runs `remind(when)` at each time. Returns a function that cancels them all.
+export function scheduleReminders(times, remind) {
+  const cancels = times.map((when) =>
+    scheduleAt(when, () => clockNow() - when < STALE_MS && remind(when), clockNow().getTime()),
+  )
+  return () => cancels.forEach((cancel) => cancel())
+}
 
 // Reminder times in a working day: every `interval` minutes after the start, before the end,
 // leaving out quiet hours (for example lunch).
@@ -34,7 +47,7 @@ export function reminderSchedule(profile, now = new Date(), meetings = [], nextB
   const extra = extraReminder(profile, now, start, end, nextBreakAt, openedAt)
   const seen = new Set()
   return times
-    .filter((t) => t > now && t >= start && t < end && (!nextBreakAt || t >= nextBreakAt))
+    .filter((t) => t > now && t >= start && t < end && (!nextBreakAt || t >= nextBreakAt) && !isQuiet(profile, t))
     .concat(extra || [])
     .sort((a, b) => a - b)
     .filter((t) => !seen.has(t.getTime()) && seen.add(t.getTime()))
@@ -50,9 +63,12 @@ function extraReminder(profile, now, start, end, nextBreakAt, openedAt) {
   if (!usedAt || (usedAt >= start && usedAt < end)) return null
   const at = new Date(usedAt.getTime() + wait)
   if (at <= now || at.toDateString() !== now.toDateString()) return null
-  const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
-  if (profile.quiet_start && profile.quiet_end && time >= profile.quiet_start && time < profile.quiet_end) return null
-  return at
+  return isQuiet(profile, at) ? null : at
+}
+
+function isQuiet(profile, at) {
+  if (!profile.quiet_start || !profile.quiet_end) return false
+  return at >= atTime(profile.quiet_start, at) && at < atTime(profile.quiet_end, at)
 }
 
 export function describeReminders(profile) {

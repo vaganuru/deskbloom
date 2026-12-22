@@ -74,6 +74,28 @@ describe('TaskCard', () => {
     vi.useRealTimers()
   })
 
+  it('keeps the right time when the browser slows a hidden tab', () => {
+    vi.useFakeTimers()
+    const d = dashboard()
+    setup({ habit: { ...d.habit, duration_minutes: 5 } })
+    fireEvent.click(screen.getByText(/Start 5-min timer/))
+    vi.setSystemTime(Date.now() + 4 * 60_000)
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('timer')).toHaveTextContent('0:59')
+    vi.useRealTimers()
+  })
+
+  it('stops the music and the timer on "Not today"', () => {
+    const stop = vi.fn()
+    startTaskMusic.mockReturnValue(stop)
+    setup()
+    fireEvent.click(screen.getByText('Music on'))
+    fireEvent.click(screen.getByText(/Start 1-min timer/))
+    fireEvent.click(screen.getByText('Not today'))
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  })
+
   it('turns music on and off, and stops it on "I did it"', () => {
     const stop = vi.fn()
     startTaskMusic.mockReturnValue(stop)

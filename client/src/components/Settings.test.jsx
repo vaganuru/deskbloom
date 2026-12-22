@@ -40,7 +40,13 @@ describe('Settings', () => {
     )
   })
 
+  it('offers Google Calendar only where it can work', () => {
+    setup()
+    expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
+  })
+
   it('turns on reminders after meetings with a buffer', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id')
     const p = setup()
     expect(screen.queryByLabelText('Minutes after a meeting ends')).not.toBeInTheDocument()
     fireEvent.click(screen.getByLabelText(/Also remind me after/))
@@ -48,6 +54,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByText('Save'))
     await waitFor(() => expect(p.onSaveProfile).toHaveBeenCalled())
     expect(p.onSaveProfile.mock.calls[0][0]).toMatchObject({ remind_after_meetings: true, meeting_buffer_minutes: 10 })
+    vi.unstubAllEnvs()
   })
 
   it('says "break" for a single reminder', () => {

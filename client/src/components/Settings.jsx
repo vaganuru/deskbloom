@@ -5,6 +5,7 @@ import { askNotificationPermission, notificationPermission } from '../lib/notifi
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 import { loadPrefs, savePrefs } from '../lib/prefs.js'
 import { LANGUAGES, getLanguage, plural, setLanguage, t } from '../lib/i18n.js'
+import { calendarAvailable } from '../lib/googleCalendar.js'
 import { HabitIcon, LockIcon } from './Icons.jsx'
 
 const MAX_MIX = 4
@@ -191,15 +192,15 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           </p>
         )}
 
-        <label className="check">
+        {calendarAvailable() && <label className="check">
           <input type="checkbox" checked={form.remind_after_meetings} onChange={set('remind_after_meetings')} />{' '}
           {t('Also remind me after meetings (Google Calendar)')}
-        </label>
-        {form.remind_after_meetings && (
+        </label>}
+        {calendarAvailable() && form.remind_after_meetings && (
           <>
             <label className="field">
               <span>{t('Minutes after a meeting ends')}</span>
-              <input type="number" min="0" max="60" value={form.meeting_buffer_minutes} onChange={set('meeting_buffer_minutes')} />
+              <input type="number" required min="0" max="60" value={form.meeting_buffer_minutes} onChange={set('meeting_buffer_minutes')} />
             </label>
             <p className="muted">{t('After saving, connect Google Calendar on the main screen. Your meetings stay in your browser.')}</p>
           </>
@@ -210,7 +211,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </label>
 
         <div className="row">
-          <label className="field"><span>{t('Snooze (minutes)')}</span><input type="number" min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
+          <label className="field"><span>{t('Snooze (minutes)')}</span><input type="number" required min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={form.music_enabled} onChange={set('music_enabled')} /> {t('Music while doing the task')}</label>
         <p className="muted">

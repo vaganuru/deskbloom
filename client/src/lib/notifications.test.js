@@ -55,6 +55,26 @@ describe('notifications', () => {
     expect(showNotification('x', 'y')).toBeNull()
   })
 
+  it('opens the full app from a reminder of the desktop app', () => {
+    const { created } = installNotification('granted')
+    window.deskbloom = { openMain: vi.fn() }
+    showNotification('x', 'y').onclick()
+    expect(window.deskbloom.openMain).toHaveBeenCalled()
+    delete window.deskbloom
+    expect(created).toHaveLength(1)
+  })
+
+  it('comes on time after the computer slept and its timers stood still', () => {
+    vi.useFakeTimers()
+    const fn = vi.fn()
+    const start = Date.now()
+    scheduleAt(new Date(start + 60 * 60_000), fn, start)
+    vi.setSystemTime(start + 59.9 * 60_000) // the clock moved on, the timers did not
+    vi.advanceTimersByTime(30_000)
+    expect(fn).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it('schedules and cancels a callback', () => {
     vi.useFakeTimers()
     const fn = vi.fn()
