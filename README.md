@@ -18,7 +18,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 | ⏰ **Break reminders** | Every **45, 60 or 90 minutes** between your start and end time (9-to-5 every hour = 7 breaks). Browser notification plus an on-page note. Only on workdays, and they stop once Pip is fully grown or you choose "Not today". |
 | 📅 **After meetings (optional)** | Also nudges you a few minutes after each meeting, using **Google Calendar** (read-only, on the device only: meetings and the Google token never leave it). |
 | 🎉 **Celebration** | The last break of the day plays a celebration ringtone with confetti and counts one more fully grown day. |
-| 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on 🔊 mutes them all. |
+| 🔊 **Growth sounds + mute** | A small "ting" on every step, a fanfare on every new stage, the ringtone at the end. One click on the speaker button mutes them all. |
 | ✅ **One-click check-in** | **I did it** (Pip dances and grows) · **Snooze** (the card shows "Snoozed until …", other reminders wait, and the reminder comes back after your snooze time; it survives a page reload and can be cancelled) · **Not today** (Pip gives you a hug and rests until your next workday). |
 | ⏳ **One break per interval** | After **I did it**, the button stays visible but locked, with a countdown, until your reminder interval (45, 60 or 90 minutes) has passed. Then Pip says "It's time to …" with a soft ding (silent when sounds are muted) and a browser notification. The app's engine enforces the same rule. |
 | 🍏 **Pip does the break with you** | While the break timer runs, Pip acts out the same habit: sips from a little glass of water, stretches, marches along on a walk, closes their eyes for an eye break, or breathes in and out with a "Breathe in… Hold… Breathe out" count. |
@@ -48,7 +48,7 @@ Built with **React 19 (Vite)** and an on-device engine, a desktop app in **Elect
 
 ## Tech stack
 
-- **App:** React 19, Vite 8, plain CSS, Web Audio API, Notifications API, and an on-device engine (`client/src/engine`) that keeps all data in `localStorage`
+- **App:** React 19, Vite 8, plain CSS (colours, font and corners are variables at the top of `client/src/styles.css`), the bundled Figtree font, Web Audio API, Notifications API, and an on-device engine (`client/src/engine`) that keeps all data in `localStorage`
 - **Desktop:** Electron (Windows NSIS installer, Ubuntu AppImage and .deb)
 - **Server (optional):** Ruby 3.4, Rails 8.1 (API mode), SQLite. It serves the web version's files; the app no longer calls its API, which stays for a future optional sync
 - **Testing:** RSpec, FactoryBot, Shoulda Matchers, SimpleCov · Vitest, React Testing Library, V8 coverage
@@ -142,7 +142,7 @@ Without a client ID, the app still works with the regular 45/60/90-minute remind
 
 ## Testing different days (test mode)
 
-Open the app in development and scroll to **🧪 Test mode** at the bottom of the main screen:
+Open the app in development and scroll to **Test mode** at the bottom of the main screen:
 
 1. **Pretend it is** any date and time, then **Go**. A purple banner shows the simulated time; reminders, Pip and "today" all follow it.
 2. **+1 hour**, **Next workday start** and **Next day off** move the clock quickly (for example: Monday 09:55, just before the first reminder).

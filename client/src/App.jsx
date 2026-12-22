@@ -5,6 +5,7 @@ import Minion from './components/Minion.jsx'
 import { api, clearToken, getToken, setToken } from './lib/api.js'
 import { APP_NAME } from './lib/constants.js'
 import { t } from './lib/i18n.js'
+import { BrandMark } from './components/Icons.jsx'
 import CornerPip from './components/CornerPip.jsx'
 import { announceChange, isCornerView } from './lib/desktop.js'
 
@@ -63,7 +64,10 @@ function FullApp() {
 
   return (
     <div className="app">
-      <h1 className="brand">🍏 {APP_NAME}</h1>
+      <h1 className="brand">
+        <BrandMark />
+        {APP_NAME}
+      </h1>
       {loading && (
         <div className="center" role="status">
           <Minion stage="seed" animation="idle" size={120} />

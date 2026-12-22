@@ -41,7 +41,7 @@ describe('App', () => {
     api.createProfile.mockResolvedValue({ ...dashboard(), device_token: 'tok-1' })
     render(<App />)
     await onboard(user)
-    expect(await screen.findByText('✅ I did it')).toBeInTheDocument()
+    expect(await screen.findByText('I did it')).toBeInTheDocument()
     expect(getToken()).toBe('tok-1')
   })
 
@@ -96,7 +96,7 @@ describe('App', () => {
     localStorage.removeItem('mindful-minion-device-token')
     render(<App />)
     expect(screen.getByText(/plant your seed/)).toBeInTheDocument()
-    expect(screen.queryByText('🍏 DeskBloom')).toBeNull()
+    expect(screen.queryByText('DeskBloom')).toBeNull()
     window.history.replaceState(null, '', '/')
   })
 

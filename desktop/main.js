@@ -80,7 +80,7 @@ function createMain() {
     title: 'DeskBloom',
     icon: ICON,
     autoHideMenuBar: true,
-    backgroundColor: '#f3fbec',
+    backgroundColor: '#f5f7f5',
     webPreferences,
   })
   keepInside(mainWindow)
