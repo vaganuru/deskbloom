@@ -115,7 +115,7 @@ describe('Dashboard', () => {
       api.dashboard.mockResolvedValue(dashboard())
       show()
       expect(screen.getByText(/This is not the real time/)).toHaveTextContent('9 Dec')
-      fireEvent.click(screen.getByText('⏰ Snooze'))
+      fireEvent.click(screen.getByText('Snooze'))
       fireEvent.click(screen.getByText('Go back to real time'))
       await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM'))
       expect(isSimulated()).toBe(false)
