@@ -193,6 +193,9 @@ a:hover { color: var(--primary-hover); }
 .garden-twinkle:nth-of-type(2n) { animation-delay: 0.6s; }
 .garden-flower { transform-box: fill-box; transform-origin: center bottom; animation: sway 3.5s ease-in-out infinite; }
 
+/* The pretend clock of test mode */
+.test-clock { background: #ede7ff; color: #4a2d9c; border: 2px solid #b9a6f5; border-radius: 10px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
 @keyframes enter { from { transform: scale(0.2) translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes dance { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) translateY(-10px); } 75% { transform: rotate(12deg) translateY(-10px); } }

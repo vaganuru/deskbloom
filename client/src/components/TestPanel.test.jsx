@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import TestPanel from './TestPanel.jsx'
 import { dashboard } from '../test/fixtures.js'
-import { isSimulated, now, setSimulatedTime } from '../lib/clock.js'
+import { isSimulated, now, setSimulatedTime, useRealTime } from '../lib/clock.js'
 
 vi.mock('../lib/api.js', () => ({ api: { dashboard: vi.fn(), sampleHistory: vi.fn(), resetToday: vi.fn(), updateProfile: vi.fn() } }))
 import { api } from '../lib/api.js'
 
 function setup(props = {}) {
   const onChange = vi.fn()
-  render(<TestPanel profile={dashboard().profile} workStart="09:00" workdays={[1, 2, 3, 4, 5]} onChange={onChange} {...props} />)
+  render(<TestPanel profile={dashboard().profile} workStart="09:00" workdays={[1, 2, 3, 4, 5]} onChange={onChange} onRealTime={useRealTime} {...props} />)
   return onChange
 }
 

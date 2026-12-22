@@ -41,6 +41,31 @@ describe('reminderSchedule', () => {
   })
 })
 
+describe('reminderSchedule outside working hours', () => {
+  const p = { ...base, break_wait_minutes: 45 }
+
+  it('reminds one wait after an evening or early break', () => {
+    expect(hhmm(reminderSchedule(p, wed(17, 41), [], wed(18, 26)))).toEqual(['18:26'])
+    expect(hhmm(reminderSchedule(p, wed(7, 30), [], wed(8, 15)))[0]).toBe('08:15')
+  })
+
+  it('stays quiet in the evening after a last break in working hours', () => {
+    expect(reminderSchedule(p, wed(17, 1), [], wed(17, 15))).toEqual([])
+  })
+
+  it('reminds once, one wait after the app was opened in the evening', () => {
+    expect(hhmm(reminderSchedule(p, wed(17, 40), [], null, wed(17, 40)))).toEqual(['18:25'])
+    expect(reminderSchedule(p, wed(18, 25), [], null, wed(17, 40))).toEqual([])
+    expect(reminderSchedule(p, wed(17, 40), [], null, new Date(2026, 11, 8, 17, 40))).toEqual([])
+  })
+
+  it('respects quiet hours, midnight and days off', () => {
+    expect(reminderSchedule({ ...p, quiet_start: '18:00', quiet_end: '20:00' }, wed(17, 41), [], wed(18, 26))).toEqual([])
+    expect(reminderSchedule(p, wed(23, 30), [], new Date(2026, 11, 10, 0, 15))).toEqual([])
+    expect(reminderSchedule(p, new Date(2026, 11, 12, 18), [], null, new Date(2026, 11, 12, 17, 50))).toEqual([])
+  })
+})
+
 describe('describeReminders', () => {
   it('describes the interval and meetings', () => {
     expect(describeReminders(base)).toBe('every 60 minutes')

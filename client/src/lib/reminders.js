@@ -17,9 +17,10 @@ export function reminderSlots(workStart, workEnd, interval, quietStart = null, q
 }
 
 // Today's reminder times (Dates) still ahead of `now`: the regular slots, plus a nudge
-// after each meeting when that's switched on. Workdays and working hours only.
+// after each meeting when that's switched on. Workdays and working hours only, plus the
+// one reminder that using the app outside those hours asks for (see extraReminder).
 // `nextBreakAt`: after an "I did it", nothing before the next break opens, and a reminder right then.
-export function reminderSchedule(profile, now = new Date(), meetings = [], nextBreakAt = null) {
+export function reminderSchedule(profile, now = new Date(), meetings = [], nextBreakAt = null, openedAt = null) {
   if (!profile.workdays.includes(now.getDay())) return []
   const start = atTime(profile.work_start, now)
   const end = atTime(profile.work_end, now)
@@ -30,11 +31,28 @@ export function reminderSchedule(profile, now = new Date(), meetings = [], nextB
 
   if (nextBreakAt) times.push(new Date(nextBreakAt))
 
+  const extra = extraReminder(profile, now, start, end, nextBreakAt, openedAt)
   const seen = new Set()
   return times
     .filter((t) => t > now && t >= start && t < end && (!nextBreakAt || t >= nextBreakAt))
+    .concat(extra || [])
     .sort((a, b) => a - b)
     .filter((t) => !seen.has(t.getTime()) && seen.add(t.getTime()))
+}
+
+// Someone who uses the app outside working hours still gets their next reminder, one wait
+// after that moment: after an "I did it" made outside those hours, or after opening the app
+// once the working day is over. Only one each time, so an unanswered one ends the evening.
+// A last break taken during working hours asks for nothing: that day is simply finished.
+function extraReminder(profile, now, start, end, nextBreakAt, openedAt) {
+  const wait = profile.break_wait_minutes * 60_000
+  const usedAt = nextBreakAt ? new Date(nextBreakAt.getTime() - wait) : openedAt
+  if (!usedAt || (usedAt >= start && usedAt < end)) return null
+  const at = new Date(usedAt.getTime() + wait)
+  if (at <= now || at.toDateString() !== now.toDateString()) return null
+  const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+  if (profile.quiet_start && profile.quiet_end && time >= profile.quiet_start && time < profile.quiet_end) return null
+  return at
 }
 
 export function describeReminders(profile) {

@@ -6,6 +6,7 @@ import { desktop, onChange } from '../lib/desktop.js'
 import { t } from '../lib/i18n.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
 import { now } from '../lib/clock.js'
+import { openedAt } from '../lib/opened.js'
 import { reminderSchedule } from '../lib/reminders.js'
 
 const REFRESH_MS = 60_000
@@ -66,7 +67,7 @@ export default function CornerPip() {
   const snooze = savedUntil(SNOOZE_KEY)
   const focus = savedUntil(FOCUS_KEY)
   const schedule = dayOpen
-    ? reminderSchedule(profile, now(), [], nextBreakAt).filter((w) => (!snooze || w > snooze) && (!focus || w >= focus))
+    ? reminderSchedule(profile, now(), [], nextBreakAt, openedAt()).filter((w) => (!snooze || w > snooze) && (!focus || w >= focus))
     : []
   const key = schedule.map((d) => d.getTime()).join(',')
 
