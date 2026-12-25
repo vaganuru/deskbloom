@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import Backup from './Backup.jsx'
 import { DAY_NAMES } from '../lib/constants.js'
 import { askNotificationPermission, notificationPermission } from '../lib/notifications.js'
 import { REMINDER_INTERVALS, reminderSlots } from '../lib/reminders.js'
 import { loadPrefs, savePrefs } from '../lib/prefs.js'
 import { LANGUAGES, getLanguage, plural, setLanguage, t } from '../lib/i18n.js'
+import { calendarAvailable } from '../lib/googleCalendar.js'
+import { HabitIcon, LockIcon } from './Icons.jsx'
 
 const MAX_MIX = 4
 
 const reloadPage = () => window.location.reload()
 
-export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onClose, onLanguageChange = reloadPage }) {
+export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabit, onReset, onRestored, onClose, onLanguageChange = reloadPage }) {
   const { profile, today } = dashboard
   // Settings change the main habit; the daily mix takes turns with it.
   const habit = dashboard.main_habit || dashboard.habit
@@ -62,7 +65,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
   }
 
   return (
-    <form className="card settings" onSubmit={save} aria-label={t('Settings')}>
+    <form className="settings" onSubmit={save} aria-label={t('Settings')}>
       <h2>{t('Settings')}</h2>
 
       <fieldset>
@@ -82,8 +85,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
                 if (h.kind !== kind) setDuration(h.default_duration)
               }}
             >
-              <span aria-hidden="true">{kind === h.kind ? '☑️' : '⬜'}</span>
-              <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+              <span className="habit-option__icon"><HabitIcon kind={h.kind} /></span>
               <strong>{h.title}</strong>
               <small>{h.description}</small>
             </button>
@@ -104,7 +106,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
             </button>
           ))}
         </div>
-        {habitLocked && <p className="muted">{t('🔒 You picked {habit} today. You can change your habit tomorrow.', { habit: habit.title })}</p>}
+        {habitLocked && <p className="muted with-icon"><LockIcon />{t('You picked {habit} today. You can change your habit tomorrow.', { habit: habit.title })}</p>}
         {kind !== habit.kind && <p className="hint">{t('Your past check-ins stay, and your buddy keeps growing.')}</p>}
       </fieldset>
 
@@ -125,7 +127,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
                   className={`habit-option ${on ? 'habit-option--selected' : ''}`}
                   onClick={() => toggleMix(h.kind)}
                 >
-                  <span className="habit-option__emoji" aria-hidden="true">{h.emoji}</span>
+                  <span className="habit-option__icon"><HabitIcon kind={h.kind} /></span>
                   <strong>{h.title}</strong>
                 </button>
               )
@@ -133,7 +135,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </div>
         {mix.length > 0 && (
           <p className="muted">
-            {t('Your day: {list} → and around again', { list: [kind, ...mix].map((k) => catalog.habits.find((h) => h.kind === k)?.emoji).join(' → ') })}
+            {t('Your day: {list} → and around again', { list: [kind, ...mix].map((k) => catalog.habits.find((h) => h.kind === k)?.title).join(' → ') })}
           </p>
         )}
       </fieldset>
@@ -190,15 +192,15 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           </p>
         )}
 
-        <label className="check">
+        {calendarAvailable() && <label className="check">
           <input type="checkbox" checked={form.remind_after_meetings} onChange={set('remind_after_meetings')} />{' '}
           {t('Also remind me after meetings (Google Calendar)')}
-        </label>
-        {form.remind_after_meetings && (
+        </label>}
+        {calendarAvailable() && form.remind_after_meetings && (
           <>
             <label className="field">
               <span>{t('Minutes after a meeting ends')}</span>
-              <input type="number" min="0" max="60" value={form.meeting_buffer_minutes} onChange={set('meeting_buffer_minutes')} />
+              <input type="number" required min="0" max="60" value={form.meeting_buffer_minutes} onChange={set('meeting_buffer_minutes')} />
             </label>
             <p className="muted">{t('After saving, connect Google Calendar on the main screen. Your meetings stay in your browser.')}</p>
           </>
@@ -209,7 +211,7 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
         </label>
 
         <div className="row">
-          <label className="field"><span>{t('Snooze (minutes)')}</span><input type="number" min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
+          <label className="field"><span>{t('Snooze (minutes)')}</span><input type="number" required min="1" max="240" value={form.snooze_minutes} onChange={set('snooze_minutes')} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={form.music_enabled} onChange={set('music_enabled')} /> {t('Music while doing the task')}</label>
         <p className="muted">
@@ -242,17 +244,19 @@ export default function Settings({ dashboard, catalog, onSaveProfile, onSaveHabi
           <input type="checkbox" checked={prefs.calmMotion} onChange={(e) => setPrefs({ ...prefs, calmMotion: e.target.checked })} />{' '}
           {t('Calmer motion (no bouncing or moving animations)')}
         </label>
-        <p className="muted">{t("Saved on this device. Try the 🪑 Seated stretch habit if you'd rather stay in your chair.")}</p>
+        <p className="muted">{t("Saved on this device. Try the Seated stretch habit if you'd rather stay in your chair.")}</p>
       </fieldset>
+
+      <Backup onRestored={onRestored} />
 
       {quietInvalid && <p className="hint">{t('Quiet hours need a start and an end, with the end after the start.')}</p>}
       {timeInvalid && !quietInvalid && <p className="hint">{t('Pick at least one workday, and working hours longer than the reminder interval.')}</p>}
-      <div className="row">
+      <div className="settings__actions">
         <button type="button" className="btn" onClick={onClose}>{t('Cancel')}</button>
         <button type="submit" className="btn btn--primary" disabled={timeInvalid}>{t('Save')}</button>
       </div>
 
-      <div className="danger">
+      <div className="danger settings__reset">
         {confirmReset ? (
           <>
             <span>{t('This deletes your buddy and all check-ins. Sure?')}</span>

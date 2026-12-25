@@ -1,11 +1,15 @@
 // Google Calendar, read-only, entirely in the browser. The access token and the
 // meetings never go to our server: only end times are used to schedule reminders.
+import { desktop } from './desktop.js'
+
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly'
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 const TOKEN_KEY = 'mindful-minion-google-token'
 
 export const clientId = () => import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 export const calendarConfigured = () => Boolean(clientId())
+// Google's sign-in only accepts pages on the web, so the desktop app can't offer it.
+export const calendarAvailable = () => calendarConfigured() && !desktop()
 
 function loadScript() {
   if (window.google?.accounts?.oauth2) return Promise.resolve()

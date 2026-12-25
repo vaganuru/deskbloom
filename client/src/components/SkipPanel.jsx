@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
+import { BellIcon } from './Icons.jsx'
 
 // Shown after "Not today": a hug, an optional reflection note (DISCO-34)
 // and the offer to send a browser reminder tomorrow.
@@ -10,7 +11,7 @@ export default function SkipPanel({ reminderTime, reminderDay = t('tomorrow'), o
 
   return (
     <section className="card skip" role="dialog" aria-label={t('Skipped for today')}>
-      <h3>{t("That's okay. Rest is part of growing too. 🤗")}</h3>
+      <h3>{t("That's okay. Rest is part of growing too.")}</h3>
 
       {!noteSaved && !writing && (
         <div className="row">
@@ -38,7 +39,7 @@ export default function SkipPanel({ reminderTime, reminderDay = t('tomorrow'), o
 
       {reminderSet ? (
         <>
-          <p className="success">{t("🔔 I'll remind you {day} at {time}.", { day: reminderDay, time: reminderTime })}</p>
+          <p className="success with-icon"><BellIcon />{t("I'll remind you {day} at {time}.", { day: reminderDay, time: reminderTime })}</p>
           {permission !== 'granted' && (
             <p className="hint">{t("Browser notifications are off, so keep this tab open and I'll show the reminder here.")}</p>
           )}
@@ -46,7 +47,7 @@ export default function SkipPanel({ reminderTime, reminderDay = t('tomorrow'), o
       ) : (
         <div className="row">
           <span>{t('Should I remind you {day}?', { day: reminderDay })}</span>
-          <button className="btn btn--primary" onClick={onRemindTomorrow}>{t('🔔 Remind me {day} at {time}', { day: reminderDay, time: reminderTime })}</button>
+          <button className="btn btn--primary" onClick={onRemindTomorrow}><BellIcon />{t('Remind me {day} at {time}', { day: reminderDay, time: reminderTime })}</button>
         </div>
       )}
 

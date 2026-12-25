@@ -20,4 +20,15 @@ FactoryBot.define do
     status { "done" }
     duration_minutes { status == "done" ? habit.duration_minutes : 0 }
   end
+
+  factory :company do
+    name { "Example company" }
+    key_digest { SecretCode.digest(SecretCode.generate) }
+  end
+
+  factory :team do
+    company
+    name { "Support" }
+    time_zone { "Europe/Berlin" }
+  end
 end

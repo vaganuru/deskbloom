@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { isSimulated, setSimulatedTime } from '../lib/clock.js'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Dashboard from './Dashboard.jsx'
 import { catalog, dashboard, minion, report } from '../test/fixtures.js'
@@ -12,7 +14,7 @@ vi.mock('../lib/audio.js', () => ({
   playGrow: vi.fn(), playBoop: vi.fn(), playLevelUp: vi.fn(), playCelebration: vi.fn(), playChime: vi.fn(), startTaskMusic: vi.fn(() => vi.fn()),
 }))
 vi.mock('../lib/googleCalendar.js', () => ({
-  calendarConfigured: vi.fn(() => true),
+  calendarAvailable: vi.fn(() => true),
   connectCalendar: vi.fn(),
   fetchTodaysMeetings: vi.fn(),
   savedToken: vi.fn(() => null),
@@ -27,7 +29,7 @@ vi.mock('../lib/notifications.js', () => ({
 import { api } from '../lib/api.js'
 import { playBoop, playCelebration, playChime, playGrow, playLevelUp } from '../lib/audio.js'
 import { scheduleAt, showNotification } from '../lib/notifications.js'
-import { calendarConfigured, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
+import { calendarAvailable, connectCalendar, fetchTodaysMeetings, savedToken } from '../lib/googleCalendar.js'
 
 function setup(data = dashboard()) {
   const onChange = vi.fn()
@@ -47,7 +49,9 @@ beforeEach(() => {
   localStorage.removeItem('mindful-minion-snooze-until')
   scheduleAt.mockImplementation(() => vi.fn())
   savedToken.mockReturnValue(null)
-  calendarConfigured.mockReturnValue(true)
+  calendarAvailable.mockReturnValue(true)
+  // Not the first look after working hours, whatever the time is when the tests run.
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false)
 })
 
 describe('Dashboard', () => {
@@ -62,6 +66,72 @@ describe('Dashboard', () => {
     d.profile.name = null
     setup(d)
     expect(screen.getByText('Hi there!')).toBeInTheDocument()
+  })
+
+  describe('opened after working hours', () => {
+    const at = (h, m) => new Date(2026, 11, 9, h, m)
+    let focused
+    beforeEach(() => {
+      focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+      vi.useFakeTimers()
+      vi.setSystemTime(at(17, 40))
+    })
+    afterEach(() => vi.useRealTimers())
+    const show = (d = dashboard()) => {
+      function Host() {
+        const [data, setData] = useState(d)
+        return <Dashboard dashboard={data} catalog={catalog} onReset={vi.fn()} onChange={(next) => setData((prev) => ({ ...prev, ...next }))} />
+      }
+      return render(<Host />)
+    }
+
+    it('starts the reminders from now, and a reload keeps the same time', () => {
+      const { unmount } = show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+      unmount()
+      vi.setSystemTime(at(17, 50))
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
+
+    it('stays quiet when breaks were already taken today', () => {
+      const d = dashboard()
+      d.today.done_count = 3
+      show(d)
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+    })
+
+    it('stays quiet when the app was left open since the working day', () => {
+      vi.setSystemTime(at(16, 30))
+      show()
+      vi.setSystemTime(at(17, 40))
+      fireEvent.focus(window)
+      expect(localStorage.getItem('deskbloom-opened-at')).toBeNull()
+    })
+
+    it('makes a pretend clock obvious, and goes back to real time in one click', async () => {
+      vi.useRealTimers()
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.setSystemTime(at(17, 40))
+      setSimulatedTime(new Date(2026, 11, 10, 9, 0))
+      api.dashboard.mockResolvedValue(dashboard())
+      show()
+      expect(screen.getByText(/This is not the real time/)).toHaveTextContent('9 Dec')
+      fireEvent.click(screen.getByText('Snooze'))
+      fireEvent.click(screen.getByText('Go back to real time'))
+      await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM'))
+      expect(isSimulated()).toBe(false)
+      expect(screen.queryByText(/This is not the real time/)).not.toBeInTheDocument()
+      expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
+    })
+
+    it('waits for the first look when the window starts hidden', () => {
+      focused.mockReturnValue(false)
+      show()
+      expect(screen.getByRole('note')).toHaveTextContent('no more reminders today')
+      fireEvent.focus(window)
+      expect(screen.getByRole('note')).toHaveTextContent('next at 06:40 PM')
+    })
   })
 
   describe('focus mode', () => {
@@ -124,7 +194,7 @@ describe('Dashboard', () => {
       expect(face()).toBe('happy')
       fireEvent.click(screen.getByRole('button', { name: 'Say hi to Pip' }))
       expect(face()).toBe('surprised')
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(face()).toBe('proud'))
       vi.useRealTimers()
     })
@@ -191,7 +261,7 @@ describe('Dashboard', () => {
     it('plays a small ting each time Pip grows a step', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false, minion: minion({ done: 2 }) })
       const { onChange } = setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalled())
       expect(api.checkIn).toHaveBeenCalledWith('done')
       expect(playGrow).toHaveBeenCalled()
@@ -201,7 +271,7 @@ describe('Dashboard', () => {
     it('plays the level-up track when Pip reaches a new stage', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
       setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(playLevelUp).toHaveBeenCalled())
       expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'levelup')
     })
@@ -209,23 +279,23 @@ describe('Dashboard', () => {
     it('celebrates with the ringtone after the last break of the day', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
       setup()
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await screen.findByText(/Pip is fully grown/)
       expect(playCelebration).toHaveBeenCalled()
-      fireEvent.click(screen.getByText('Yay! 🎉'))
+      fireEvent.click(screen.getByText('Yay!'))
       expect(screen.queryByText(/Pip is fully grown/)).not.toBeInTheDocument()
     })
 
     it('stays silent when sounds are muted', async () => {
       api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
       const { onChange } = setup(withProfile({ sounds_enabled: false }))
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalled())
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: false })
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2))
       api.checkIn.mockResolvedValue({ leveled_up: true, reached_max: true })
-      fireEvent.click(screen.getByText('✅ I did it'))
+      fireEvent.click(screen.getByText('I did it'))
       await screen.findByText(/Pip is fully grown/)
       expect(playGrow).not.toHaveBeenCalled()
       expect(playLevelUp).not.toHaveBeenCalled()
@@ -249,8 +319,8 @@ describe('Dashboard', () => {
       const d = dashboard({ minion: minion({ max: true, stage: 'minion', progress_percent: 100, done: 7 }) })
       d.habit.minions_grown = 1
       setup(d)
-      expect(screen.getByText('🏆 Fully grown days: 1')).toBeInTheDocument()
-      fireEvent.click(screen.getByText('🎉 Celebrate again'))
+      expect(screen.getByText('Fully grown days: 1')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Celebrate again'))
       expect(screen.getByText(/Pip is fully grown/)).toBeInTheDocument()
     })
   })
@@ -261,7 +331,7 @@ describe('Dashboard', () => {
     api.remindAt.mockResolvedValue({ habit: {} })
     const { onChange } = setup()
 
-    fireEvent.click(screen.getByText('🙅 Not today'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
     await screen.findByText(/Rest is part of growing/)
     expect(api.checkIn).toHaveBeenCalledWith('skipped')
     expect(screen.getByRole('img')).toHaveAttribute('data-animation', 'hug')
@@ -271,7 +341,7 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByText('Save note'))
     await waitFor(() => expect(api.addNote).toHaveBeenCalledWith(7, 'Busy'))
 
-    fireEvent.click(screen.getByText(/🔔 Remind me/))
+    fireEvent.click(screen.getByText(/Remind me/))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
     expect(new Date(api.remindAt.mock.calls[0][0]).getHours()).toBe(10) // first reminder of the day
     expect(onChange).toHaveBeenCalledTimes(2)
@@ -286,8 +356,8 @@ describe('Dashboard', () => {
     api.checkIn.mockResolvedValue({ check_in: { id: 8 } })
     api.remindAt.mockResolvedValue({ habit: {} })
     setup()
-    fireEvent.click(screen.getByText('🙅 Not today'))
-    fireEvent.click(await screen.findByText('🔔 Remind me Monday at 10:00'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
+    fireEvent.click(await screen.findByText('Remind me Monday at 10:00'))
     await waitFor(() => expect(api.remindAt).toHaveBeenCalled())
     expect(new Date(api.remindAt.mock.calls[0][0]).getDay()).toBe(1)
     vi.useRealTimers()
@@ -295,54 +365,54 @@ describe('Dashboard', () => {
 
   it('uses the work start when there are no reminder slots', () => {
     setup(withProfile({ reminder_slots: [] }))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   it('shows API errors', async () => {
     api.checkIn.mockRejectedValue(new Error('You\'re resting today'))
     setup()
-    fireEvent.click(screen.getByText('🙅 Not today'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not today' }))
     expect(await screen.findByRole('alert')).toHaveTextContent("You're resting today")
   })
 
   it('snoozes and brings the reminder back later', () => {
     setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     expect(screen.getByRole('status')).toHaveTextContent(/Snoozed\. I'll remind you again at/)
-    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
-    expect(screen.getByText('✅ I did it')).toBeEnabled()
+    expect(screen.getByText(/Snoozed until/)).toBeDisabled()
+    expect(screen.getByText('I did it')).toBeEnabled()
     const [when, fire] = scheduleAt.mock.calls.at(-1)
     expect(when.getTime() - Date.now()).toBeGreaterThan(14 * 60_000)
     act(() => fire())
     expect(screen.getByText(/Pip holds up a note/)).toBeInTheDocument()
     expect(showNotification).toHaveBeenCalled()
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
     expect(localStorage.getItem('mindful-minion-snooze-until')).toBeNull()
   })
 
   it('keeps a snooze after a page reload, and can cancel it', () => {
     const { unmount } = setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     unmount()
     setup()
-    expect(screen.getByText(/⏰ Snoozed until/)).toBeDisabled()
+    expect(screen.getByText(/Snoozed until/)).toBeDisabled()
     fireEvent.click(screen.getByText('Cancel snooze'))
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
     expect(screen.queryByText(/Snoozed\./)).not.toBeInTheDocument()
   })
 
   it('forgets an old snooze that has already passed', () => {
     localStorage.setItem('mindful-minion-snooze-until', new Date(Date.now() - 60_000).toISOString())
     setup()
-    expect(screen.getByText('⏰ Snooze')).toBeEnabled()
+    expect(screen.getByText('Snooze')).toBeEnabled()
   })
 
   it('clears the snooze on "I did it"', async () => {
     api.checkIn.mockResolvedValue({ leveled_up: false, reached_max: false })
     setup()
-    fireEvent.click(screen.getByText('⏰ Snooze'))
-    fireEvent.click(screen.getByText('✅ I did it'))
-    await waitFor(() => expect(screen.getByText('⏰ Snooze')).toBeEnabled())
+    fireEvent.click(screen.getByText('Snooze'))
+    fireEvent.click(screen.getByText('I did it'))
+    await waitFor(() => expect(screen.getByText('Snooze')).toBeEnabled())
   })
 
   it('drops the snooze when the day is no longer open', () => {
@@ -353,7 +423,7 @@ describe('Dashboard', () => {
 
   it('uses the quick test wait for the snooze in test mode', () => {
     setup(withProfile({ test_wait_minutes: 1 }))
-    fireEvent.click(screen.getByText('⏰ Snooze'))
+    fireEvent.click(screen.getByText('Snooze'))
     const [when] = scheduleAt.mock.calls.at(-1)
     expect(Math.round((when.getTime() - Date.now()) / 1000)).toBe(60)
   })
@@ -441,7 +511,7 @@ describe('Dashboard', () => {
     it('holds the regular reminders while snoozed', () => {
       vi.setSystemTime(new Date(2026, 11, 9, 9, 50))
       setup()
-      fireEvent.click(screen.getByText('⏰ Snooze')) // 15 minutes: until 10:05
+      fireEvent.click(screen.getByText('Snooze')) // 15 minutes: until 10:05
       expect(screen.getByRole('note')).toHaveTextContent('snoozed until 10:05')
       const hours = scheduleAt.mock.calls.slice(-7).map(([d]) => d.getHours() * 100 + d.getMinutes())
       expect(hours).toEqual([1100, 1200, 1300, 1400, 1500, 1600, 1005])
@@ -460,7 +530,7 @@ describe('Dashboard', () => {
       expect(screen.getByRole('note')).toHaveTextContent('every 60 minutes and after meetings')
 
       savedToken.mockReturnValue('tok')
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      fireEvent.click(screen.getByText('Connect Google Calendar'))
       expect(await screen.findByText(/Google Calendar connected · 1 meeting today/)).toBeInTheDocument()
       await waitFor(() => expect(scheduleAt.mock.calls.some(([d]) => d.getHours() === 9 && d.getMinutes() === 35)).toBe(true))
     })
@@ -477,20 +547,21 @@ describe('Dashboard', () => {
       fetchTodaysMeetings.mockRejectedValue(new Error('Google Calendar session expired. Please connect again.'))
       setup(withProfile({ remind_after_meetings: true }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
-      expect(screen.getByText('📅 Connect Google Calendar')).toBeInTheDocument()
+      expect(screen.getByText('Connect Google Calendar')).toBeInTheDocument()
     })
 
     it('shows a refused connection', async () => {
       connectCalendar.mockRejectedValue(new Error('access_denied'))
       setup(withProfile({ remind_after_meetings: true }))
-      fireEvent.click(screen.getByText('📅 Connect Google Calendar'))
+      fireEvent.click(screen.getByText('Connect Google Calendar'))
       expect(await screen.findByRole('alert')).toHaveTextContent('access_denied')
     })
 
-    it('explains when Google Calendar is not set up', () => {
-      calendarConfigured.mockReturnValue(false)
+    it('says nothing about meetings where Google Calendar cannot work', () => {
+      calendarAvailable.mockReturnValue(false)
       setup(withProfile({ remind_after_meetings: true }))
-      expect(screen.getByText(/isn't set up for this app yet/)).toBeInTheDocument()
+      expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
+      expect(screen.getByRole('note')).not.toHaveTextContent('after meetings')
     })
   })
 
@@ -498,9 +569,9 @@ describe('Dashboard', () => {
     api.report.mockResolvedValue(report())
     setup()
     fireEvent.click(screen.getByLabelText('Reports'))
-    expect(await screen.findByText('🌟 Pip noticed')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('← Back'))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(await screen.findByText('Pip noticed')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Back'))
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   it('opens settings and saves profile and habit changes', async () => {
@@ -522,7 +593,7 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByText('Yes, start over'))
     expect(onReset).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Cancel'))
-    expect(screen.getByText('✅ I did it')).toBeInTheDocument()
+    expect(screen.getByText('I did it')).toBeInTheDocument()
   })
 
   describe('test mode', () => {

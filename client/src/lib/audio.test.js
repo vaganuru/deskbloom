@@ -54,6 +54,8 @@ describe('audio', () => {
     vi.advanceTimersByTime(6000)
     expect(oscillators.length).toBeGreaterThan(first)
     stop()
+    // Notes planned ahead are cut off too: each stops at its end and once more now.
+    expect(oscillators.at(-1).stop).toHaveBeenLastCalledWith()
     const afterStop = oscillators.length
     vi.advanceTimersByTime(10000)
     expect(oscillators.length).toBe(afterStop)

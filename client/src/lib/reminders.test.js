@@ -1,4 +1,4 @@
-import { describeReminders, reminderSchedule, reminderSlots } from './reminders.js'
+import { describeReminders, reminderSchedule, reminderSlots, scheduleReminders } from './reminders.js'
 import { dashboard } from '../test/fixtures.js'
 
 const base = dashboard().profile
@@ -38,6 +38,48 @@ describe('reminderSchedule', () => {
 
   it('never reminds on days off', () => {
     expect(reminderSchedule(base, new Date(2026, 11, 12, 8))).toEqual([])
+  })
+})
+
+describe('reminderSchedule outside working hours', () => {
+  const p = { ...base, break_wait_minutes: 45 }
+
+  it('reminds one wait after an evening or early break', () => {
+    expect(hhmm(reminderSchedule(p, wed(17, 41), [], wed(18, 26)))).toEqual(['18:26'])
+    expect(hhmm(reminderSchedule(p, wed(7, 30), [], wed(8, 15)))[0]).toBe('08:15')
+  })
+
+  it('stays quiet in the evening after a last break in working hours', () => {
+    expect(reminderSchedule(p, wed(17, 1), [], wed(17, 15))).toEqual([])
+  })
+
+  it('reminds once, one wait after the app was opened in the evening', () => {
+    expect(hhmm(reminderSchedule(p, wed(17, 40), [], null, wed(17, 40)))).toEqual(['18:25'])
+    expect(reminderSchedule(p, wed(18, 25), [], null, wed(17, 40))).toEqual([])
+    expect(reminderSchedule(p, wed(17, 40), [], null, new Date(2026, 11, 8, 17, 40))).toEqual([])
+  })
+
+  it('keeps quiet hours quiet after an "I did it" and after meetings', () => {
+    const quiet = { ...p, quiet_start: '12:30', quiet_end: '13:30', reminder_slots: ['14:00'], remind_after_meetings: true }
+    expect(hhmm(reminderSchedule(quiet, wed(12, 0), [{ end: wed(13, 0) }], wed(12, 45)))).toEqual(['14:00'])
+  })
+
+  it('leaves out reminders the computer slept through', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(wed(9, 30))
+    const remind = vi.fn()
+    const cancel = scheduleReminders([wed(10, 0), wed(11, 0), wed(14, 0)], remind)
+    vi.setSystemTime(wed(13, 59))
+    vi.advanceTimersByTime(90_000)
+    expect(remind.mock.calls).toEqual([[wed(14, 0)]])
+    cancel()
+    vi.useRealTimers()
+  })
+
+  it('respects quiet hours, midnight and days off', () => {
+    expect(reminderSchedule({ ...p, quiet_start: '18:00', quiet_end: '20:00' }, wed(17, 41), [], wed(18, 26))).toEqual([])
+    expect(reminderSchedule(p, wed(23, 30), [], new Date(2026, 11, 10, 0, 15))).toEqual([])
+    expect(reminderSchedule(p, new Date(2026, 11, 12, 18), [], null, new Date(2026, 11, 12, 17, 50))).toEqual([])
   })
 })
 

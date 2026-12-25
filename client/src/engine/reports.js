@@ -3,7 +3,7 @@
 import { mark, plural, t } from '../lib/i18n.js'
 import { habitDetails } from './catalog.js'
 import { addDays, datesBetween, roundHalfAway, shortWeekday } from './dates.js'
-import { createdOn, dailyGoal, isWorkday } from './profile.js'
+import { createdOn, dailyGoal, isFullDay, isWorkday } from './profile.js'
 
 const isDone = (c) => c.status === 'done'
 const habitOf = (data, checkIn) => data.habits.find((h) => h.id === checkIn.habit_id)
@@ -26,7 +26,7 @@ export function weekHistory(data, main, today) {
   const byDate = main ? groupByDate(inRange(data, from, today)) : {}
 
   const statusFor = (date, entries, done) => {
-    if (done >= goal) return 'done'
+    if (isFullDay(entries.filter(isDone), goal)) return 'done'
     if (entries.some((c) => c.status === 'skipped')) return 'skipped'
     if (done > 0) return 'partial'
     if (date === today) return 'today'
@@ -55,7 +55,7 @@ export function orchard(data) {
   const goal = dailyGoal(data.profile)
   const byDate = groupByDate(data.checkIns.filter(isDone).sort(byCreated))
   const trees = Object.entries(byDate)
-    .filter(([, list]) => list.length >= goal)
+    .filter(([, list]) => isFullDay(list, goal))
     .sort(([a], [b]) => (a < b ? 1 : -1))
     .map(([date, list]) => {
       const habit = habitOf(data, list[list.length - 1])
@@ -87,7 +87,7 @@ export function habitReport(data, requested, today) {
   const minutesFor = (...kinds) => done.filter((c) => kinds.includes(kindOf(c))).reduce((sum, c) => sum + c.duration_minutes, 0)
   const countFor = (...kinds) => done.filter((c) => kinds.includes(kindOf(c))).length
   const allMinutes = done.reduce((sum, c) => sum + c.duration_minutes, 0)
-  const fullDays = Object.values(groupByDate(done)).filter((list) => list.length >= goal).length
+  const fullDays = Object.values(groupByDate(done)).filter((list) => isFullDay(list, goal)).length
 
   const reflections = inRange(data, from, today)
     .filter((c) => c.note)

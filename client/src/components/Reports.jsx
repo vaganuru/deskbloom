@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.js'
 import { mark, t } from '../lib/i18n.js'
+import { AppleIcon, BackIcon, CalendarIcon, ClockIcon, HabitIcon, NoteIcon, PauseIcon, TrendIcon } from './Icons.jsx'
 
 const TREND = {
-  day: mark('📈 {n}% more breaks than the day before.'),
-  week: mark('📈 {n}% more breaks than the week before.'),
-  month: mark('📈 {n}% more breaks than the month before.'),
+  day: mark('{n}% more breaks than the day before.'),
+  week: mark('{n}% more breaks than the week before.'),
+  month: mark('{n}% more breaks than the month before.'),
 }
 
 const PERIODS = [
@@ -17,7 +18,7 @@ const PERIODS = [
 function Stat({ icon, value, label }) {
   return (
     <div className="stat">
-      <span className="stat__icon" aria-hidden="true">{icon}</span>
+      <span className="stat__icon">{icon}</span>
       <strong className="stat__value">{value}</strong>
       <span className="stat__label">{t(label)}</span>
     </div>
@@ -64,8 +65,8 @@ export default function Reports({ companionName, onClose }) {
   return (
     <main className="reports" aria-label={t('Reports')}>
       <header className="topbar">
-        <h2>{t('📊 Your well-being report')}</h2>
-        <button className="btn btn--ghost" onClick={onClose}>{t('← Back')}</button>
+        <h2>{t('Your well-being report')}</h2>
+        <button className="btn btn--ghost" onClick={onClose}><BackIcon />{t('Back')}</button>
       </header>
 
       <div className="row" role="tablist" aria-label={t('Report period')}>
@@ -82,7 +83,7 @@ export default function Reports({ companionName, onClose }) {
       {report && (
         <>
           <section className="card highlights" aria-label={t('Highlights')}>
-            <h3>{t('🌟 {name} noticed', { name: companionName })}</h3>
+            <h3>{t('{name} noticed', { name: companionName })}</h3>
             <ul>
               {report.highlights.map((h) => <li key={h}>{h}</li>)}
             </ul>
@@ -90,13 +91,13 @@ export default function Reports({ companionName, onClose }) {
 
           <section className="card" aria-label={t('Summary')}>
             <div className="stats">
-              <Stat icon="⏸️" value={report.totals.breaks} label={mark('healthy breaks')} />
-              <Stat icon="⏱️" value={report.totals.minutes} label={mark('minutes for you')} />
-              <Stat icon="🍏" value={report.totals.full_days} label={mark('fully grown days')} />
-              <Stat icon="📅" value={`${report.consistency.percent}%`} label={t('of workdays active ({active}/{total})', { active: report.consistency.active_days, total: report.consistency.workdays })} />
+              <Stat icon={<PauseIcon />} value={report.totals.breaks} label={mark('healthy breaks')} />
+              <Stat icon={<ClockIcon />} value={report.totals.minutes} label={mark('minutes for you')} />
+              <Stat icon={<AppleIcon />} value={report.totals.full_days} label={mark('fully grown days')} />
+              <Stat icon={<CalendarIcon />} value={`${report.consistency.percent}%`} label={t('of workdays active ({active}/{total})', { active: report.consistency.active_days, total: report.consistency.workdays })} />
             </div>
             {report.trend.change_percent > 0 && (
-              <p className="success">{t(TREND[report.period] || TREND.week, { n: report.trend.change_percent })}</p>
+              <p className="success with-icon"><TrendIcon />{t(TREND[report.period] || TREND.week, { n: report.trend.change_percent })}</p>
             )}
           </section>
 
@@ -109,18 +110,18 @@ export default function Reports({ companionName, onClose }) {
           <section className="card" aria-label={t('Body & mind')}>
             <h3>{t('Body & mind')}</h3>
             <div className="stats">
-              <Stat icon="🤸" value={report.wellbeing.physical.active_minutes} label={mark('active minutes (stretch + walk)')} />
-              <Stat icon="🚶" value={report.wellbeing.physical.estimated_steps} label={mark('estimated steps')} />
-              <Stat icon="💧" value={report.wellbeing.hydration.glasses} label={mark('glasses of water')} />
-              <Stat icon="👀" value={report.wellbeing.eyes.eye_breaks} label={mark('eye breaks')} />
-              <Stat icon="🧘" value={report.wellbeing.mind.mindful_pauses} label={mark('mindful pauses')} />
-              <Stat icon="📝" value={report.wellbeing.mind.reflections} label={mark('reflections')} />
+              <Stat icon={<HabitIcon kind="stretch" />} value={report.wellbeing.physical.active_minutes} label={mark('active minutes (stretch + walk)')} />
+              <Stat icon={<HabitIcon kind="walk" />} value={report.wellbeing.physical.estimated_steps} label={mark('estimated steps')} />
+              <Stat icon={<HabitIcon kind="water" />} value={report.wellbeing.hydration.glasses} label={mark('glasses of water')} />
+              <Stat icon={<HabitIcon kind="rest_eyes" />} value={report.wellbeing.eyes.eye_breaks} label={mark('eye breaks')} />
+              <Stat icon={<HabitIcon kind="breathe" />} value={report.wellbeing.mind.mindful_pauses} label={mark('mindful pauses')} />
+              <Stat icon={<NoteIcon />} value={report.wellbeing.mind.reflections} label={mark('reflections')} />
             </div>
           </section>
 
           {report.reflections.length > 0 && (
             <section className="card" aria-label={t('Your reflections')}>
-              <h3>{t('📝 Your reflections')}</h3>
+              <h3>{t('Your reflections')}</h3>
               <ul className="reflections">
                 {report.reflections.map((r) => (
                   <li key={`${r.date}-${r.note}`}>

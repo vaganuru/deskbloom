@@ -86,13 +86,18 @@ export function reminderSlots(p) {
 // How many "I did it" make a full day: one per reminder.
 export const dailyGoal = (p) => reminderSlots(p).length
 
+// Was the day fully grown? A break keeps the goal it was made under (see keepGoals), so a
+// later change of hours or interval never takes a fully grown day away.
+export const isFullDay = (doneList, goal) => doneList.length >= goal || doneList.some((c, i) => c.goal && i + 1 >= c.goal)
+
 // Minutes between two breaks: the reminder interval, or the tester's short wait in test mode.
 export const breakWaitMinutes = (p) => (testMode() && p.test_wait_minutes ? p.test_wait_minutes : p.reminder_interval_minutes)
 
 // One break per reminder interval: after an "I did it", the next one opens
 // breakWaitMinutes later. Null when a break is open now.
 export function nextBreakAt(data, date, now) {
-  const times = doneOn(data, date).map((c) => new Date(c.created_at).getTime())
+  // A break from well "later" (the computer's clock was set back) must not lock the button.
+  const times = doneOn(data, date).map((c) => new Date(c.created_at).getTime()).filter((time) => time <= now.getTime() + 60_000)
   if (times.length === 0) return null
   const opens = new Date(Math.max(...times) + breakWaitMinutes(data.profile) * 60_000)
   return opens > now ? opens : null

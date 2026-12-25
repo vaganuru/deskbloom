@@ -13,7 +13,7 @@ function context() {
 
 const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, E6: 1318.5, G6: 1568, A4: 440, G4: 392, E4: 329.63, C4: 261.63, D4: 293.66 }
 
-function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18 } = {}) {
+function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18, started = [] } = {}) {
   const ac = context()
   if (!ac) return 0
   let t = ac.currentTime + 0.02
@@ -30,6 +30,7 @@ function play(notes, { type = 'triangle', volume = 0.15, beat = 0.18 } = {}) {
       osc.connect(gain).connect(ac.destination)
       osc.start(t)
       osc.stop(t + length)
+      started.push(osc)
     }
     t += length
   }
@@ -64,14 +65,18 @@ export function startTaskMusic() {
   const phrase = [['C4', 2], ['E4', 2], ['G4', 2], ['A4', 2], ['G4', 2], ['E4', 2], ['D4', 2], ['E4', 2]]
   let stopped = false
   let timer = null
+  let notes = []
   const loop = () => {
     if (stopped) return
-    const seconds = play(phrase, { type: 'sine', volume: 0.06, beat: 0.35 })
+    notes = []
+    const seconds = play(phrase, { type: 'sine', volume: 0.06, beat: 0.35, started: notes })
     timer = setTimeout(loop, Math.max(seconds, 1) * 1000)
   }
   loop()
   return () => {
     stopped = true
     clearTimeout(timer)
+    // The phrase is planned ahead; cut it off, so the music ends right away.
+    notes.forEach((osc) => osc.stop())
   }
 }
