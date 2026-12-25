@@ -172,6 +172,14 @@ Open the app in development (or start the desktop app with `npm run start:tester
 5. **Real time** goes back to the real clock.
 6. **Wait between breaks: 1 min / 2 min / 5 min** makes the next break open quickly after **I did it** (and shortens **Snooze** to the same time), so you can see the locked button, the countdown and the "It's time to …" alert without waiting 45 minutes. The number of breaks in a day stays the same. **Real** goes back to your reminder interval.
 
+## Permanent website (GitHub Pages)
+
+The web version lives at **https://vaganuru.github.io/deskbloom/**. It needs no computer of yours to stay on: `.github/workflows/website.yml` builds the React app and publishes it after every merge to `main`.
+
+Set up once: in the repository's **Settings > Pages**, choose **GitHub Actions** as the *Source*. To publish again by hand, use **Actions > Website > Run workflow**.
+
+Each visitor's data stays in their own browser and belongs to one address, so progress from another link has to be moved with a backup file (**Settings** in the app).
+
 ## Share it online (Cloudflare Tunnel)
 
 To let testers open the web version in their own browser, run it on your computer and share it through a free **Cloudflare quick tunnel**. No Cloudflare account is needed. The server only hands out the app's files: each tester's data stays in their own browser.
@@ -188,7 +196,7 @@ To let testers open the web version in their own browser, run it on your compute
 
 Good to know:
 
-- Each run gives a **new link**. For a permanent address, use a named Cloudflare Tunnel with your own domain.
+- Each run gives a **new link**. For an address that stays the same, use the [permanent website](#permanent-website-github-pages).
 - **Test mode is off.** Add `-TestMode` when testers should be able to jump between days.
 - Testers' data stays in their own browser; nothing is stored on your computer.
 - The link is https, so browser notifications work for testers too.

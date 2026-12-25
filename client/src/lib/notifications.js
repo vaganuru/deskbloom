@@ -13,7 +13,7 @@ export async function askNotificationPermission() {
 
 export function showNotification(title, body, { silent = false } = {}) {
   if (notificationPermission() !== 'granted') return null
-  const n = new Notification(title, { body, silent, tag: 'mindful-minion', icon: '/icons/icon-192.png' })
+  const n = new Notification(title, { body, silent, tag: 'mindful-minion', icon: `${import.meta.env.BASE_URL}icons/icon-192.png` })
   n.onclick = () => {
     // In the desktop app the corner Pip sends the reminder; a click should open the full app.
     if (desktop()) desktop().openMain()
