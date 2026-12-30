@@ -34,7 +34,7 @@ group :development, :test do
 end
 
 group :development, :test do
-  gem "rspec-rails", "~> 8.0"
+  gem "rspec-rails", "~> 8.1"
   gem "factory_bot_rails"
 end
 
